@@ -29,6 +29,17 @@ func scanLines(r io.Reader, onLine func(string)) error {
 			}
 			return fmt.Errorf("reading output: %w", err)
 		}
+		// Fast path: the common case is a whole line in one ReadLine call
+		// (chunk is capped by the reader's buffer size, always under
+		// maxLineBytes, so it can never trip the oversized check below).
+		// Skip the buffer-and-append round trip and copy directly from
+		// chunk, matching bufio.Scanner.Text()'s single allocation instead
+		// of two. Excludes the tail chunk of an oversized line (oversized
+		// stays false only while accumulating a normal line).
+		if !oversized && len(buf) == 0 && !isPrefix {
+			onLine(string(chunk))
+			continue
+		}
 		if !oversized {
 			if len(buf)+len(chunk) > maxLineBytes {
 				oversized, buf = true, nil
