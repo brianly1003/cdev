@@ -43,6 +43,11 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-010 | MED | open | architecture | HTTP and RPC re-implement git operations |
 | CDEV-011 | MED | open | project-wide | Inconsistent error wrapping and error-string style |
 | CDEV-012 | MED | open | tooling | gofmt backlog; lint setup broken for new contributors |
+| CDEV-013 | MED | open | concurrency | CLASS: 170 of 440 lock acquisitions do not defer the unlock |
+| CDEV-014 | MED | open | concurrency | CLASS: 79 goroutine launches, zero bounded fan-out |
+| CDEV-015 | MED | open | project-wide | CLASS: 33 context.Background() calls in non-test code |
+| CDEV-016 | LOW | open | project-wide | CLASS: 15 time.Sleep calls used for synchronization |
+| CDEV-017 | MED | open | testing | CLASS: coverage gate set to 5%, half of files untested |
 
 ## Issues
 
@@ -167,5 +172,57 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** run `make fmt`; pin the golangci-lint version and document it; correct the install hint so following it cannot yield an incompatible v2.
 - **Note:** an earlier draft of this issue claimed `make lint` could not run at all. That was wrong — golangci-lint v1.64.8 is installed at `~/go/bin` and `make lint` exits 0 clean. `which golangci-lint` fails (that path is not on the interactive PATH); only the Makefile's `go env GOPATH` fallback resolves it, which is what caused the misdiagnosis.
 - **Blocks:** none (CDEV-011 enforcement is unblocked — the gate already runs)
+
+## CDEV-013 — CLASS: 170 of 440 lock acquisitions do not defer the unlock
+- **Severity:** MED
+- **Status:** open
+- **Location:** project-wide (440 `Lock`/`RLock` calls, 270 with a deferred unlock)
+- **Touches:** `internal/**`
+- **Verified:** 2026-08-19
+- **Symptom:** 170 lock acquisitions unlock manually. Every one is a path where an early return or panic leaks the lock, and manual unlocking is what made the already-fixed ABBA deadlock ([CDEV-020]) possible.
+- **Fix:** TARGET, not a closure. All new code defers the unlock unless it can name why not; existing sites are converted opportunistically when their file is touched. Track the ratio.
+- **Related:** [CDEV-020] is the deadlock this class produced.
+- **Blocks:** none
+
+## CDEV-014 — CLASS: 79 goroutine launches, zero bounded fan-out
+- **Severity:** MED
+- **Status:** open
+- **Location:** project-wide (79 `go` launches, 0 `errgroup`, 3 semaphore references)
+- **Touches:** `internal/**`
+- **Verified:** 2026-08-19
+- **Symptom:** no goroutine launch in a request or event path is bounded. `golang.org/x/sync/errgroup` is not used anywhere. [CDEV-001] is the worst instance, not the only one.
+- **Fix:** TARGET. New code uses `errgroup.WithContext` + `SetLimit`, or a semaphore; every goroutine gets a named owner and a stop condition. Existing sites converted when touched, starting with [CDEV-001].
+- **Related:** [CDEV-001]
+- **Blocks:** none
+
+## CDEV-015 — CLASS: 33 context.Background() calls in non-test code
+- **Severity:** MED
+- **Status:** open
+- **Location:** project-wide
+- **Touches:** `internal/**`, `cmd/**`, `app.go`
+- **Verified:** 2026-08-19
+- **Symptom:** cancellation does not propagate through these call paths, so shutdown cannot interrupt work already in flight.
+- **Fix:** TARGET. `ctx context.Context` as the first parameter; `context.Background()` only in `main` and tests. Enforce with the `contextcheck` linter added in Phase 3 Task 19.
+- **Blocks:** none
+
+## CDEV-016 — CLASS: 15 time.Sleep calls used for synchronization
+- **Severity:** LOW
+- **Status:** open
+- **Location:** project-wide, including a 4s sleep in the PTY initial-prompt path in `internal/adapters/claude/manager.go`
+- **Touches:** `internal/**`
+- **Verified:** 2026-08-19
+- **Symptom:** sleeping instead of synchronizing makes behavior timing-dependent: flaky under load, needlessly slow when the wait was unnecessary.
+- **Fix:** TARGET. Replace with channels, `sync.Cond`, or polling with a timeout. Sleep is acceptable only in backoff/retry, and must be commented as such.
+- **Blocks:** none
+
+## CDEV-017 — CLASS: coverage gate set to 5%, half of files untested
+- **Severity:** MED
+- **Status:** open
+- **Location:** `.testcoverage.yml` (`threshold.total: 5`)
+- **Touches:** `.testcoverage.yml`, `internal/**`
+- **Verified:** 2026-08-19
+- **Symptom:** a 5% total threshold is not a gate. 73 of 146 non-test source files have no test file. No test exercises the burst file-change fan-out ([CDEV-001]), lines over 10MB ([CDEV-003]), or Stop-during-stream ([CDEV-004]).
+- **Fix:** TARGET. Raise the threshold in steps as coverage rises; add concurrent stress tests for the three paths above. The target value is undecided — see spec unresolved question 5.
+- **Blocks:** none
 
 ## Closed
