@@ -42,7 +42,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-009 | MED | open | hub | Subscribers have no internal synchronization |
 | CDEV-010 | MED | open | architecture | HTTP and RPC re-implement git operations |
 | CDEV-011 | MED | open | project-wide | Inconsistent error wrapping and error-string style |
-| CDEV-012 | MED | open | tooling | gofmt backlog; lint setup broken for new contributors |
+| CDEV-012 | MED | fixed | tooling | gofmt backlog; lint setup broken for new contributors |
 | CDEV-013 | MED | open | concurrency | CLASS: 170 of 440 lock acquisitions do not defer the unlock |
 | CDEV-014 | MED | open | concurrency | CLASS: 79 goroutine launches, zero bounded fan-out |
 | CDEV-015 | MED | open | project-wide | CLASS: 33 context.Background() calls in non-test code |
@@ -173,12 +173,12 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 
 ## CDEV-012 — gofmt backlog; lint setup broken for new contributors
 - **Severity:** MED
-- **Status:** open
+- **Status:** fixed
 - **Location:** `Makefile:313,319` (install hint), `.golangci.yml` (unpinned v1 schema)
 - **Touches:** `.golangci.yml`, `Makefile`, `.github/**`
 - **Verified:** 2026-08-19
 - **Symptom:** two separate defects. (1) 29 files are not `gofmt`-clean, violating the project's own pre-commit rule. (2) Setup is broken for anyone new: the Makefile hint says `go install .../golangci-lint@latest`, which today installs 2.x, and v2 rejects both this repo's v1-schema `.golangci.yml` and its enabled `gosimple` (merged into `staticcheck` in v2). The working v1.64.8 is unpinned and undocumented, so nothing records what version this config targets.
-- **Fix:** run `make fmt`; pin the golangci-lint version and document it; correct the install hint so following it cannot yield an incompatible v2.
+- **Fix:** ran `make fmt` (29 files reformatted, `gofmt -l` now reports 0); pinned golangci-lint to v1.64.8 in both Makefile install hints and added a version-targeting comment to the top of `.golangci.yml`; qualified (not removed) the `brew install` suggestion since brew ships 2.12.2, which cannot read this config.
 - **Note:** an earlier draft of this issue claimed `make lint` could not run at all. That was wrong — golangci-lint v1.64.8 is installed at `~/go/bin` and `make lint` exits 0 clean. `which golangci-lint` fails (that path is not on the interactive PATH); only the Makefile's `go env GOPATH` fallback resolves it, which is what caused the misdiagnosis.
 - **Blocks:** none (CDEV-011 enforcement is unblocked — the gate already runs)
 

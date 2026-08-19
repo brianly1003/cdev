@@ -309,14 +309,15 @@ fmt:
 vet:
 	$(GOVET) ./...
 
-# Run linter (requires golangci-lint)
-# Install: brew install golangci-lint OR go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest
+# Run linter (requires golangci-lint v1.x; this repo's .golangci.yml is not v2-compatible)
+# Install: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+# (brew installs 2.x, which cannot read this config — migrate .golangci.yml first if you use it)
 GOLANGCI_LINT := $(shell which golangci-lint 2>/dev/null || echo $(shell go env GOPATH)/bin/golangci-lint)
 lint:
 	@if [ ! -x "$(GOLANGCI_LINT)" ]; then \
-		echo "golangci-lint not installed. Run one of:"; \
-		echo "  brew install golangci-lint"; \
-		echo "  go install github.com/golangci/golangci-lint/cmd/golangci-lint@latest"; \
+		echo "golangci-lint not installed. Run:"; \
+		echo "  go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8"; \
+		echo "  (brew installs 2.x, which cannot read this repo's v1-schema .golangci.yml)"; \
 		exit 1; \
 	fi
 	$(GOLANGCI_LINT) run

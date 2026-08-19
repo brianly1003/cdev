@@ -1,3 +1,8 @@
+# Targets golangci-lint v1.x (verified against v1.64.8).
+# NOT v2-compatible: v2 requires `version: "2"`, moves linters-settings under
+# linters.settings, and merged `gosimple` into `staticcheck`.
+# Install with: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+
 run:
   timeout: 5m
   tests: true
