@@ -55,6 +55,8 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-022 | MED | open | security | lazyadmin origin bypasses SSRF loopback block |
 | CDEV-023 | MED | open | security | SSRF checks are prefix-based and ignore redirects |
 | CDEV-024 | MED | open | security | Tunnel traffic may reach the /api/hooks/ auth exemption |
+| CDEV-025 | HIGH | open | api-docs | UNIFIED-API-SPEC documents agent events that no code emits |
+| CDEV-026 | MED | open | api-docs | API docs claim unimplemented features are shipped; OpenRPC sample stale |
 
 ## Issues
 
@@ -266,7 +268,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 ## CDEV-022 — lazyadmin origin bypasses SSRF loopback block
 - **Severity:** MED
 - **Status:** open
-- **Location:** `internal/agent/plan_executor.go:325-330`
+- **Location:** `internal/agent/plan_executor.go:322-327`
 - **Touches:** `internal/agent/**`
 - **Verified:** 2026-08-19
 - **Symptom:** `validateCallbackURLForOrigin` blocks loopback hosts, then re-allows them when `strings.EqualFold(originSystem, "lazyadmin")`. If `t.Origin.System` arrives from the webhook payload it is attacker-controllable, making the loopback block opt-out by a caller-supplied string.
@@ -294,6 +296,28 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Symptom:** `/api/hooks/` skips authentication whenever `isLocalRequest()` is true. That is sound for a genuine loopback caller. Undetermined: this repo's own configs describe a devtunnel / port-forward deployment, and a port-forwarding client typically connects to the local listener from `127.0.0.1` — so remote traffic arriving through the tunnel may present to the Go process as loopback and inherit the exemption. If so, the exemption is remotely reachable, which is not what it was written to mean.
 - **Fix:** determine the actual `RemoteAddr` the tunnel client presents. If it is loopback, the exemption needs a stronger signal than source address — a shared secret issued to the hook script at spawn time is the natural fix, and would also retire the defence-in-depth concern noted on [CDEV-021].
 - **Related:** [CDEV-021]
+- **Blocks:** none
+
+## CDEV-025 — UNIFIED-API-SPEC documents agent events that no code emits
+- **Severity:** HIGH
+- **Status:** open
+- **Location:** `docs/api/UNIFIED-API-SPEC.md` (agent event catalogue) vs `internal/rpc/handler/methods/lifecycle.go:322-337`
+- **Touches:** `docs/api/**`, `internal/rpc/handler/methods/**`
+- **Verified:** 2026-08-19
+- **Symptom:** the spec documents `event/agent_started`, `event/agent_output`, and `event/agent_stopped`, none of which any code emits. Conversely the code emits `event/agent_permission` and `event/agent_waiting`, which the spec does not document. A client implemented from this spec waits indefinitely for three events that never arrive and silently ignores two that do. This is the integration contract the iOS app is written against.
+- **Fix:** reconcile the spec against `lifecycle.go`'s emitted event names. Decide which side is authoritative per event before editing — a documented-but-missing event may indicate an unimplemented feature rather than a doc error.
+- **Related:** [CDEV-026]
+- **Blocks:** none
+
+## CDEV-026 — API docs claim unimplemented features are shipped; OpenRPC sample stale
+- **Severity:** MED
+- **Status:** open
+- **Location:** `docs/api/PROTOCOL.md` (header claims "Status: Implemented"), `docs/api/ELEMENTS-API.md` (implementation checklist), `docs/api/samples/openrpc-discover.json`
+- **Touches:** `docs/api/**`
+- **Verified:** 2026-08-19
+- **Symptom:** three separate accuracy defects. (1) `PROTOCOL.md` presents `agent/task/*` JSON-RPC methods and `GET /api/events/stream` as implemented — 19 mentions — with no backing code, contradicted by the document's own TODO section. (2) `ELEMENTS-API.md`'s checklist marks `GET /api/claude/sessions/elements` as not done, though it ships in both swagger and RPC as `session/elements`. (3) The captured `openrpc-discover.json` is itself stale: 11 methods it lists no longer exist and 23 current methods are missing, so it cannot be used as ground truth.
+- **Fix:** correct the two status claims; regenerate the OpenRPC capture via `make openrpc` against a running server, or mark the file explicitly as a dated snapshot rather than a reference.
+- **Related:** [CDEV-025]. Full analysis in plans/reports/researcher-260819-1611-api-doc-overlap.md.
 - **Blocks:** none
 
 ## Closed

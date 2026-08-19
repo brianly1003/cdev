@@ -80,8 +80,9 @@ docs/
 │   ├── MARKET-READINESS-EXECUTION-PLAN-2026.md # 30/60/90 market readiness plan
 │   └── AUTO-CLAUDE-COMPARISON-SUMMARY.md # Competitive comparison summary
 ├── issues/                    # Known issues & investigation notes
-│   └── CONCURRENCY-GUIDE.md
-└── development/                # Contributor/process docs (forthcoming)
+│   └── known-issues.md
+└── development/                # Contributor/process docs
+    └── go-concurrency.md
 ```
 
 ---
