@@ -55,3 +55,6 @@ frontend/dist/
 CLAUDE.md
 docs/samples
 trace.out
+
+# SDD scratch workspace
+.superpowers/
