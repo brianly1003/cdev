@@ -31,7 +31,7 @@ type PairingHandler struct {
 	// requireSecureTransport requires HTTPS/WSS URLs for non-local deployment.
 	requireSecureTransport bool
 	// trustedProxies contains parsed trusted proxy CIDRs used to trust forwarded headers.
-	trustedProxies []*net.IPNet
+	trustedProxies       []*net.IPNet
 	pairingCode          string
 	pairingCodeExpiresAt time.Time
 	pairingCodeMu        sync.Mutex
@@ -50,12 +50,12 @@ func NewPairingHandler(tokenManager *security.TokenManager, requireAuth bool, pa
 	}
 
 	return &PairingHandler{
-		tokenManager:         tokenManager,
-		requireAuth:          requireAuth,
-		pairingInfo:          pairingInfoFn,
-		allowRequestExternal: allowRequestExternal,
+		tokenManager:           tokenManager,
+		requireAuth:            requireAuth,
+		pairingInfo:            pairingInfoFn,
+		allowRequestExternal:   allowRequestExternal,
 		requireSecureTransport: requireSecureTransport,
-		trustedProxies:       parsedTrustedProxies,
+		trustedProxies:         parsedTrustedProxies,
 	}
 }
 

@@ -1173,15 +1173,9 @@ func (m *Manager) PID() int {
 func (m *Manager) streamOutput(pipe io.ReadCloser, stream events.StreamType) {
 	log.Debug().Str("stream", string(stream)).Msg("streamOutput goroutine started")
 
-	scanner := bufio.NewScanner(pipe)
-	// Increase buffer size for long lines (10MB to handle base64 images)
-	buf := make([]byte, 0, 64*1024)
-	scanner.Buffer(buf, 10*1024*1024)
-
 	lineCount := 0
-	for scanner.Scan() {
+	scanErr := scanLines(pipe, func(line string) {
 		lineCount++
-		line := scanner.Text()
 
 		// Try to parse JSON for stdout to provide structured data to clients
 		var parsed *events.ParsedClaudeMessage
@@ -1237,10 +1231,10 @@ func (m *Manager) streamOutput(pipe io.ReadCloser, stream events.StreamType) {
 		} else {
 			log.Debug().Str("line", truncatePrompt(line, 100)).Msg("claude stderr")
 		}
-	}
+	})
 
-	if err := scanner.Err(); err != nil {
-		log.Warn().Err(err).Str("stream", string(stream)).Msg("error reading claude output")
+	if scanErr != nil {
+		log.Warn().Err(scanErr).Str("stream", string(stream)).Msg("error reading claude output")
 	}
 
 	log.Debug().

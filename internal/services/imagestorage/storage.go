@@ -48,8 +48,8 @@ var magicBytes = map[string][]byte{
 // StoredImage represents a stored image with metadata.
 type StoredImage struct {
 	ID          string    `json:"id"`
-	LocalPath   string    `json:"local_path"`   // Relative path: .cdev/images/xxx.jpg (for Claude in workspace)
-	FullPath    string    `json:"-"`            // Absolute path (internal use)
+	LocalPath   string    `json:"local_path"` // Relative path: .cdev/images/xxx.jpg (for Claude in workspace)
+	FullPath    string    `json:"-"`          // Absolute path (internal use)
 	MimeType    string    `json:"mime_type"`
 	Size        int64     `json:"size"`
 	ContentHash string    `json:"content_hash"` // SHA256 hash for deduplication
@@ -67,8 +67,8 @@ type StorageStats struct {
 
 // Storage manages image storage with limits and cleanup.
 type Storage struct {
-	baseDir       string                  // Absolute path to images directory
-	workspacePath string                  // Workspace root path (for relative path calculation)
+	baseDir       string // Absolute path to images directory
+	workspacePath string // Workspace root path (for relative path calculation)
 	mu            sync.RWMutex
 	cleanupDone   chan struct{}
 	closeOnce     sync.Once               // Prevents double-close panic

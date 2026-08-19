@@ -488,8 +488,8 @@ func TestTracker_parseStatus_EdgeCases(t *testing.T) {
 			},
 		},
 		{
-			name:     "short line ignored",
-			output:   "AB\nM  valid.go\n",
+			name:   "short line ignored",
+			output: "AB\nM  valid.go\n",
 			expected: []ports.GitFileStatus{
 				{Path: "valid.go", Status: "M ", IsStaged: true, IsUntracked: false},
 			},

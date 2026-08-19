@@ -27,16 +27,16 @@ type Runner struct {
 	workDir      string
 	claudeCmd    string
 	claudeArgs   []string
-	outputWriter io.Writer // Additional writer for output (WebSocket)
+	outputWriter io.Writer   // Additional writer for output (WebSocket)
 	inputChan    chan []byte // Channel for remote input (WebSocket)
 
-	ptmx         *os.File
-	cmd          *exec.Cmd
-	running      bool
-	mu           sync.Mutex
+	ptmx    *os.File
+	cmd     *exec.Cmd
+	running bool
+	mu      sync.Mutex
 
 	// Terminal state
-	oldState     *term.State
+	oldState *term.State
 }
 
 // NewRunner creates a new terminal mode runner.

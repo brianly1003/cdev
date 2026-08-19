@@ -48,9 +48,9 @@ type PTYStatePayload struct {
 
 // PTYSpinnerPayload represents spinner animation state (e.g., "✶ Vibing…").
 type PTYSpinnerPayload struct {
-	Text      string `json:"text"`                 // Full spinner text (e.g., "✶ Vibing…")
-	Symbol    string `json:"symbol"`               // Just the spinner symbol (e.g., "✶")
-	Message   string `json:"message"`              // Just the message (e.g., "Vibing…")
+	Text      string `json:"text"`    // Full spinner text (e.g., "✶ Vibing…")
+	Symbol    string `json:"symbol"`  // Just the spinner symbol (e.g., "✶")
+	Message   string `json:"message"` // Just the message (e.g., "Vibing…")
 	SessionID string `json:"session_id,omitempty"`
 }
 

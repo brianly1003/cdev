@@ -450,16 +450,16 @@ func (t *Tracker) GetFileContent(ctx context.Context, path string, maxSizeKB int
 
 // EnhancedStatus represents enhanced git status with staging information.
 type EnhancedStatus struct {
-	Branch     string       `json:"branch"`
-	Upstream   string       `json:"upstream,omitempty"`
-	Ahead      int          `json:"ahead"`
-	Behind     int          `json:"behind"`
-	Staged     []FileEntry  `json:"staged"`
-	Unstaged   []FileEntry  `json:"unstaged"`
-	Untracked  []FileEntry  `json:"untracked"`
-	Conflicted []FileEntry  `json:"conflicted"`
-	RepoName   string       `json:"repo_name"`
-	RepoRoot   string       `json:"repo_root"`
+	Branch     string      `json:"branch"`
+	Upstream   string      `json:"upstream,omitempty"`
+	Ahead      int         `json:"ahead"`
+	Behind     int         `json:"behind"`
+	Staged     []FileEntry `json:"staged"`
+	Unstaged   []FileEntry `json:"unstaged"`
+	Untracked  []FileEntry `json:"untracked"`
+	Conflicted []FileEntry `json:"conflicted"`
+	RepoName   string      `json:"repo_name"`
+	RepoRoot   string      `json:"repo_root"`
 }
 
 // FileEntry represents a file in git status with diff stats.

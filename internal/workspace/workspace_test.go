@@ -12,10 +12,10 @@ import (
 
 func TestNewWorkspace(t *testing.T) {
 	def := config.WorkspaceDefinition{
-		ID:       "test-workspace",
-		Name:     "Test Workspace",
-		Path:     "/tmp/test",
-		Port:     8080,
+		ID:        "test-workspace",
+		Name:      "Test Workspace",
+		Path:      "/tmp/test",
+		Port:      8080,
 		AutoStart: true,
 	}
 

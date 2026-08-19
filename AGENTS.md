@@ -3,7 +3,6 @@
 ## Project Structure & Module Organization
 - `cmd/cdev/` is the main CLI entrypoint; the production binary is built from here.
 - `internal/` holds core application code (app orchestration, adapters, servers, RPC, domain types).
-- `frontend/` is the React + Vite UI used by Wails; `wails.json` defines the desktop build wiring.
 - `api/` stores generated Swagger/OpenRPC artifacts; `docs/` contains specs and architecture notes.
 - `configs/` and `config.yaml` provide sample/default configuration; `assets/` holds static images/icons.
 - `scripts/`, `tools/`, and `test/` contain helper scripts, tooling, and coverage outputs.
@@ -16,7 +15,6 @@
 - `make test`, `make test-race`, `make test-coverage` run Go tests (HTML report at `test/coverage.html`).
 - `make fmt`, `make vet`, `make lint`, `make tidy` enforce formatting and code quality.
 - `make swagger` regenerates OpenAPI docs; `make openrpc` fetches OpenRPC from a running server.
-- Frontend (from `frontend/`): `npm run dev`, `npm run build`, `npm run preview`.
 
 ## Coding Style & Naming Conventions
 - Go code is formatted with `gofmt` (`make fmt`) and linted by `golangci-lint` (`make lint`).

@@ -22,7 +22,7 @@ type PairingInfo struct {
 // QRGenerator generates QR codes for mobile pairing.
 type QRGenerator struct {
 	host        string
-	port        int    // Unified port for HTTP and WebSocket
+	port        int // Unified port for HTTP and WebSocket
 	sessionID   string
 	repoName    string
 	token       string

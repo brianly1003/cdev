@@ -1,3 +1,8 @@
+# Targets golangci-lint v1.x (verified against v1.64.8).
+# NOT v2-compatible: v2 requires `version: "2"`, moves linters-settings under
+# linters.settings, and merged `gosimple` into `staticcheck`.
+# Install with: go install github.com/golangci/golangci-lint/cmd/golangci-lint@v1.64.8
+
 run:
   timeout: 5m
   tests: true
@@ -10,6 +15,10 @@ linters:
     - ineffassign
     - staticcheck
     - unused
+    - errorlint      # catches err ==/!= comparisons and type assertions -> CDEV-011
+    - contextcheck   # catches context.Background() misuse -> CDEV-015
+    - bodyclose      # unclosed HTTP response bodies
+    - gocritic       # broad correctness/style checks
 
 linters-settings:
   errcheck:
@@ -20,3 +29,129 @@ issues:
   exclude-use-default: false
   max-issues-per-linter: 0
   max-same-issues: 0
+
+  # Task 19 gate-state decision: (a) gate on new code only. errorlint/contextcheck/
+  # gocritic/bodyclose are fully enabled and enforced everywhere EXCEPT the files
+  # listed below, which already carried findings before Task 19 and are tracked as
+  # register debt (CDEV-011, CDEV-015, CDEV-027) rather than fixed in this sweep.
+  # Any other file - new or already-clean - is fully gated by all four linters
+  # starting now. Rationale: real counts (35 errorlint, 65 contextcheck, 31
+  # gocritic, 10 bodyclose - all 10 false positives, see task-19-report.md) are
+  # large enough that fixing them here would violate the "triage, don't sweep"
+  # instruction, but small enough that a full CI-failing sweep is realistic later.
+  # (b) warn-only was rejected: it would let new violations accumulate unseen.
+  # (c) fix-everything was rejected: counts are not "far smaller than measured".
+  # Remove a file's line below (and re-run `golangci-lint run`) once it is cleaned
+  # up and re-verified clean - do not add new files to this list without a register
+  # entry to justify them.
+  exclude-rules:
+    # Restore golangci-lint's built-in test-file exclusions, which this custom
+    # exclude-rules block displaces (exclude-use-default: false turns off ALL
+    # default presets project-wide, not just the ones we intend to override).
+    # SA5011 ("possible nil pointer dereference") fires on the idiomatic
+    # `if x == nil { t.Fatal(...) }` then `x.Field` pattern in tests, which is
+    # safe because t.Fatal halts the goroutine - staticcheck's flow analysis
+    # cannot see through the *testing.T interface call to know that. 147
+    # findings across 22 files, all _test.go, zero production files.
+    - path: "_test\\.go$"
+      linters: [staticcheck]
+      text: "SA5011"
+
+    # CDEV-011: errorlint (err comparisons / type assertions on error)
+    - path: "^internal/adapters/claude/manager\\.go$"
+      linters: [errorlint, gocritic]
+    - path: "^internal/adapters/claude/sessions\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/codex/conversation\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/codex/index\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/codex/sessions\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/codex/streamer\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/git/tracker\\.go$"
+      linters: [errorlint, gocritic]
+    - path: "^internal/adapters/jsonl/reader\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/sessioncache/cache\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/sessioncache/messages\\.go$"
+      linters: [errorlint]
+    - path: "^internal/adapters/sessioncache/streamer\\.go$"
+      linters: [errorlint, gocritic]
+    - path: "^internal/config/config\\.go$"
+      linters: [errorlint]
+    - path: "^internal/config/workspaces\\.go$"
+      linters: [errorlint]
+    - path: "^internal/domain/task/state_test\\.go$"
+      linters: [errorlint]
+    - path: "^internal/hub/subscriber_test\\.go$"
+      linters: [errorlint]
+    - path: "^internal/security/token_test\\.go$"
+      linters: [errorlint]
+    - path: "^internal/session/manager\\.go$"
+      linters: [errorlint]
+    - path: "^internal/testutil/testutil_test\\.go$"
+      linters: [errorlint]
+
+    # CDEV-015: contextcheck (context.Background() not propagated)
+    - path: "^app\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/adapters/repository/indexer\\.go$"
+      linters: [errorlint, contextcheck]
+    - path: "^internal/agent/session_adapter\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/app/app\\.go$"
+      linters: [contextcheck, gocritic]
+    - path: "^internal/rpc/handler/methods/agent\\.go$"
+      linters: [contextcheck, gocritic]
+    - path: "^internal/rpc/handler/methods/repository\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/rpc/handler/methods/session_manager\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/rpc/handler/methods/session_manager_runtime\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/rpc/handler/methods/workspace_config\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/server/http/repository_handlers\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/server/http/server\\.go$"
+      linters: [contextcheck, gocritic]
+    - path: "^internal/server/http/tasks\\.go$"
+      linters: [contextcheck, gocritic]
+    - path: "^internal/server/unified/server\\.go$"
+      linters: [contextcheck]
+    - path: "^internal/server/workspacehttp/server\\.go$"
+      linters: [contextcheck, gocritic]
+    - path: "^internal/workspace/discovery\\.go$"
+      linters: [errorlint, contextcheck]
+
+    # CDEV-027: gocritic (ifElseChain-dominated)
+    - path: "^cmd/cdev/cmd/config\\.go$"
+      linters: [gocritic]
+    - path: "^internal/adapters/claude/pty_parser\\.go$"
+      linters: [gocritic]
+    - path: "^internal/adapters/repository/queries\\.go$"
+      linters: [gocritic]
+    - path: "^internal/adapters/sessioncache/elements\\.go$"
+      linters: [gocritic]
+    - path: "^internal/pairing/qrcode\\.go$"
+      linters: [gocritic]
+    - path: "^internal/rpc/handler/methods/lifecycle\\.go$"
+      linters: [gocritic]
+    - path: "^internal/terminal/runner\\.go$"
+      linters: [gocritic]
+
+    # bodyclose: gorilla/websocket Dial/DialContext response bodies. Not a CDEV
+    # issue - gorilla's own doc for Dialer.Dial states the handshake response
+    # body "does not need to be closed by the application" in both the success
+    # and ErrBadHandshake cases. All 10 findings are this exact pattern (9 in
+    # tests, 1 in cmd/cdev/cmd/hook.go where the *websocket.Conn itself is
+    # already closed via defer). See task-19-report.md for the per-finding read.
+    - path: "^cmd/cdev/cmd/hook\\.go$"
+      linters: [bodyclose]
+    - path: "^internal/server/unified/server_test\\.go$"
+      linters: [bodyclose]
+    - path: "^internal/server/websocket/server_test\\.go$"
+      linters: [bodyclose]

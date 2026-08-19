@@ -40,10 +40,10 @@ func DefaultDiscoveryConfig() DiscoveryConfig {
 	}
 
 	return DiscoveryConfig{
-		MaxDepth:  4,                     // Don't go too deep
-		Timeout:   10 * time.Second,      // Max 10 seconds
-		Workers:   runtime.NumCPU(),      // Use all cores
-		CacheTTL:  1 * time.Hour,         // Cache for 1 hour
+		MaxDepth:  4,                // Don't go too deep
+		Timeout:   10 * time.Second, // Max 10 seconds
+		Workers:   runtime.NumCPU(), // Use all cores
+		CacheTTL:  1 * time.Hour,    // Cache for 1 hour
 		CachePath: filepath.Join(cacheDir, "cdev", "discovered-repos.json"),
 	}
 }
@@ -606,19 +606,19 @@ var skipDirectories = map[string]bool{
 	"tmp": true, "temp": true, ".tmp": true,
 
 	// macOS Specific
-	"Library":          true,
-	".Trash":           true,
-	"Applications":     true,
-	"Movies":           true,
-	"Music":            true,
-	"Pictures":         true,
-	".Spotlight-V100":  true,
-	".fseventsd":       true,
+	"Library":                 true,
+	".Trash":                  true,
+	"Applications":            true,
+	"Movies":                  true,
+	"Music":                   true,
+	"Pictures":                true,
+	".Spotlight-V100":         true,
+	".fseventsd":              true,
 	".DocumentRevisions-V100": true,
 
 	// Windows Specific
-	"AppData":        true,
-	"$RECYCLE.BIN":   true,
+	"AppData":                   true,
+	"$RECYCLE.BIN":              true,
 	"System Volume Information": true,
 
 	// Linux Specific
@@ -635,17 +635,17 @@ var skipDirectories = map[string]bool{
 	".cdev": true, ".claude": true,
 
 	// Other common excludes
-	"DerivedData":      true, // Xcode
-	".terraform":       true,
-	".vagrant":         true,
-	".docker":          true,
-	"CMakeFiles":       true,
-	".ccache":          true,
-	".stack-work":      true, // Haskell
-	"_deps":            true, // CMake
-	"bazel-bin":        true,
-	"bazel-out":        true,
-	"bazel-testlogs":   true,
+	"DerivedData":    true, // Xcode
+	".terraform":     true,
+	".vagrant":       true,
+	".docker":        true,
+	"CMakeFiles":     true,
+	".ccache":        true,
+	".stack-work":    true, // Haskell
+	"_deps":          true, // CMake
+	"bazel-bin":      true,
+	"bazel-out":      true,
+	"bazel-testlogs": true,
 }
 
 // normalizeSearchPaths normalizes and filters search paths.

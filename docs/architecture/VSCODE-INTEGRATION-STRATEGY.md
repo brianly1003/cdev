@@ -779,4 +779,4 @@ The investment is approximately 4-6 weeks for Phase 1, with incremental improvem
 - [JSON-RPC 2.0 Specification](https://www.jsonrpc.org/specification)
 - [VS Code Extension API](https://code.visualstudio.com/api)
 - [Model Context Protocol (MCP)](https://modelcontextprotocol.io/)
-- [ACQUISITION-READY-ARCHITECTURE.md](./ACQUISITION-READY-ARCHITECTURE.md)
+- [ACQUISITION-READY-ARCHITECTURE.md](../strategy/ACQUISITION-READY-ARCHITECTURE.md)

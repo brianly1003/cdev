@@ -79,10 +79,10 @@ func NewIndexer(repoPath string, skipDirs []string) (*SQLiteIndexer, error) {
 	pragmas := []string{
 		"PRAGMA journal_mode=WAL",
 		"PRAGMA synchronous=NORMAL",
-		"PRAGMA cache_size=-64000",    // 64MB cache
+		"PRAGMA cache_size=-64000", // 64MB cache
 		"PRAGMA temp_store=MEMORY",
-		"PRAGMA mmap_size=268435456",  // 256MB mmap
-		"PRAGMA busy_timeout=5000",    // Wait up to 5 seconds if database is locked
+		"PRAGMA mmap_size=268435456", // 256MB mmap
+		"PRAGMA busy_timeout=5000",   // Wait up to 5 seconds if database is locked
 	}
 	for _, pragma := range pragmas {
 		if _, err := db.Exec(pragma); err != nil {

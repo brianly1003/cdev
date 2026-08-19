@@ -14,13 +14,13 @@ import (
 type TaskType string
 
 const (
-	TaskTypeFixIssue        TaskType = "fix-issue"
-	TaskTypeFixReplay       TaskType = "fix-replay"
-	TaskTypeImplementCR     TaskType = "implement-cr"
-	TaskTypeAddTest         TaskType = "add-test"
-	TaskTypeRefactor        TaskType = "refactor"
-	TaskTypeAutoFix         TaskType = "auto-fix"
-	TaskTypePlanCase TaskType = "plan-case"
+	TaskTypeFixIssue    TaskType = "fix-issue"
+	TaskTypeFixReplay   TaskType = "fix-replay"
+	TaskTypeImplementCR TaskType = "implement-cr"
+	TaskTypeAddTest     TaskType = "add-test"
+	TaskTypeRefactor    TaskType = "refactor"
+	TaskTypeAutoFix     TaskType = "auto-fix"
+	TaskTypePlanCase    TaskType = "plan-case"
 )
 
 // Severity indicates the urgency of the task.
@@ -115,10 +115,10 @@ func NewTask(workspaceID string, taskType TaskType, title, description string) *
 
 // Trigger describes what initiated the task (webhook, manual, schedule).
 type Trigger struct {
-	Type      string `json:"type"`                // "webhook", "manual", "schedule", "regression"
-	Source    string `json:"source,omitempty"`     // "lazyadmin", "cdev-ios", "cli"
-	Ref       string `json:"ref,omitempty"`        // External reference (case ID, webhook ID)
-	Hash      string `json:"hash,omitempty"`       // HMAC hash for verification
+	Type      string    `json:"type"`             // "webhook", "manual", "schedule", "regression"
+	Source    string    `json:"source,omitempty"` // "lazyadmin", "cdev-ios", "cli"
+	Ref       string    `json:"ref,omitempty"`    // External reference (case ID, webhook ID)
+	Hash      string    `json:"hash,omitempty"`   // HMAC hash for verification
 	Timestamp time.Time `json:"timestamp"`
 }
 
@@ -131,14 +131,14 @@ type Anchors struct {
 
 // Policy defines execution constraints for the task.
 type Policy struct {
-	MaxFilesChanged  int      `json:"max_files_changed"`
-	MaxRounds        int      `json:"max_rounds"`
-	MaxDurationMins  int      `json:"max_duration_mins"`
-	MustPassTests    bool     `json:"must_pass_tests"`
-	MustPassBuild    bool     `json:"must_pass_build"`
-	Autonomy         string   `json:"autonomy"`          // "supervised", "semi-auto", "full-auto-bounded"
-	RequireApproval  []string `json:"require_approval"`   // ["git-push", "file-delete"]
-	AgentType        string   `json:"agent_type"`         // "claude", "codex", "gemini"
+	MaxFilesChanged int      `json:"max_files_changed"`
+	MaxRounds       int      `json:"max_rounds"`
+	MaxDurationMins int      `json:"max_duration_mins"`
+	MustPassTests   bool     `json:"must_pass_tests"`
+	MustPassBuild   bool     `json:"must_pass_build"`
+	Autonomy        string   `json:"autonomy"`         // "supervised", "semi-auto", "full-auto-bounded"
+	RequireApproval []string `json:"require_approval"` // ["git-push", "file-delete"]
+	AgentType       string   `json:"agent_type"`       // "claude", "codex", "gemini"
 }
 
 // DefaultPolicy returns sensible defaults for task execution.
@@ -157,14 +157,14 @@ func DefaultPolicy() *Policy {
 
 // Result contains the outcome of task execution.
 type Result struct {
-	VerdictStatus  string       `json:"verdict_status"`   // "converged", "stuck", "max_rounds", "failed"
-	VerdictSummary string       `json:"verdict_summary"`
-	DiffContent    string       `json:"diff_content,omitempty"`
-	FilesChanged   []FileChange `json:"files_changed,omitempty"`
-	RoundsCompleted int         `json:"rounds_completed"`
-	TestsPassed    bool         `json:"tests_passed"`
-	BuildPassed    bool         `json:"build_passed"`
-	PRUrl          string       `json:"pr_url,omitempty"`
+	VerdictStatus   string       `json:"verdict_status"` // "converged", "stuck", "max_rounds", "failed"
+	VerdictSummary  string       `json:"verdict_summary"`
+	DiffContent     string       `json:"diff_content,omitempty"`
+	FilesChanged    []FileChange `json:"files_changed,omitempty"`
+	RoundsCompleted int          `json:"rounds_completed"`
+	TestsPassed     bool         `json:"tests_passed"`
+	BuildPassed     bool         `json:"build_passed"`
+	PRUrl           string       `json:"pr_url,omitempty"`
 }
 
 // FileChange records a single file modification.
@@ -176,10 +176,10 @@ type FileChange struct {
 
 // Event represents a timeline entry for task lifecycle tracking.
 type Event struct {
-	Timestamp time.Time `json:"timestamp"`
-	Type      string    `json:"type"`    // "status_change", "log", "error", "revision"
-	Message   string    `json:"message"`
-	Actor     string    `json:"actor"`   // "system", "agent", "user"
+	Timestamp time.Time       `json:"timestamp"`
+	Type      string          `json:"type"` // "status_change", "log", "error", "revision"
+	Message   string          `json:"message"`
+	Actor     string          `json:"actor"` // "system", "agent", "user"
 	Data      json.RawMessage `json:"data,omitempty"`
 }
 

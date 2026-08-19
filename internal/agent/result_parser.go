@@ -14,7 +14,7 @@ import (
 // TaskResultFile is the expected structure of .cdev/task-result.json.
 // Written by skills at the end of execution.
 type TaskResultFile struct {
-	Status          string            `json:"status"`           // "success", "failed", "stuck"
+	Status          string            `json:"status"` // "success", "failed", "stuck"
 	Summary         string            `json:"summary"`
 	TestsPassed     bool              `json:"tests_passed"`
 	BuildPassed     bool              `json:"build_passed"`

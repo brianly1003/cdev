@@ -179,4 +179,3 @@ func TestDeleteHistorySession_NonExistent(t *testing.T) {
 		t.Error("Expected IsNotExist error for non-existent file")
 	}
 }
-

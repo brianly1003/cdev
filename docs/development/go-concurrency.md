@@ -1,30 +1,9 @@
-# Concurrency Guide & Known Issues
+# Go Concurrency Patterns in cdev
 
-This document covers concurrency patterns, known issues, and best practices for the cdev codebase.
-
----
-
-## Known Issues
-
-### 1. ABBA Deadlock in Session Manager (Fixed Dec 2025)
-
-**Problem**: `session/stop` would hang indefinitely when stopping a LIVE session.
-
-**Root Cause**: Inconsistent lock ordering between two methods:
-
-```
-WatchWorkspaceSession: streamerMu.Lock() → m.mu.Lock()
-StopSession (old):     m.mu.Lock()       → streamerMu.Lock()
-```
-
-When both methods run concurrently:
-- Thread A holds `streamerMu`, waiting for `m.mu`
-- Thread B holds `m.mu`, waiting for `streamerMu`
-- **Deadlock!**
-
-**Fix**: Release `m.mu` before acquiring `streamerMu` in `StopSession`.
-
----
+Lock-ordering rules and thread-safe patterns for this codebase.
+Extracted from the former docs/issues/CONCURRENCY-GUIDE.md.
+The deadlock that motivated these rules is recorded as CDEV-020 in
+[known-issues.md](../issues/known-issues.md).
 
 ## Lock Ordering Rules
 

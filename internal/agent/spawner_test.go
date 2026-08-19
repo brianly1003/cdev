@@ -14,10 +14,10 @@ import (
 )
 
 type mockSessionStarter struct {
-	resolved             map[string]string
-	startSessionFn       func(ctx context.Context, workspaceID string, prompt string, agentType string, workDir string) (string, error)
-	waitForCompletionFn  func(ctx context.Context, sessionID string) (string, error)
-	stopSessionFn        func(sessionID string) error
+	resolved            map[string]string
+	startSessionFn      func(ctx context.Context, workspaceID string, prompt string, agentType string, workDir string) (string, error)
+	waitForCompletionFn func(ctx context.Context, sessionID string) (string, error)
+	stopSessionFn       func(sessionID string) error
 }
 
 func (m *mockSessionStarter) StartSessionWithPrompt(ctx context.Context, workspaceID string, prompt string, agentType string, workDir string) (string, error) {

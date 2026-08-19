@@ -53,14 +53,14 @@ type HookSpecificOutput struct {
 
 // Request represents a permission request being tracked by cdev.
 type Request struct {
-	ID            string                 `json:"id"`             // Unique request ID (typically tool_use_id)
-	SessionID     string                 `json:"session_id"`     // Claude session ID
-	WorkspaceID   string                 `json:"workspace_id"`   // cdev workspace ID (derived from cwd)
-	ToolName      string                 `json:"tool_name"`      // e.g., "Bash", "Write", "Edit"
-	ToolInput     map[string]interface{} `json:"tool_input"`     // The tool's input parameters
-	ToolUseID     string                 `json:"tool_use_id"`    // Claude's tool use ID
-	CreatedAt     time.Time              `json:"created_at"`     // When the request was received
-	ResponseChan  chan *Response         `json:"-"`              // Channel to receive response (not serialized)
+	ID           string                 `json:"id"`           // Unique request ID (typically tool_use_id)
+	SessionID    string                 `json:"session_id"`   // Claude session ID
+	WorkspaceID  string                 `json:"workspace_id"` // cdev workspace ID (derived from cwd)
+	ToolName     string                 `json:"tool_name"`    // e.g., "Bash", "Write", "Edit"
+	ToolInput    map[string]interface{} `json:"tool_input"`   // The tool's input parameters
+	ToolUseID    string                 `json:"tool_use_id"`  // Claude's tool use ID
+	CreatedAt    time.Time              `json:"created_at"`   // When the request was received
+	ResponseChan chan *Response         `json:"-"`            // Channel to receive response (not serialized)
 }
 
 // Response represents a response to a permission request.
@@ -92,14 +92,14 @@ type SessionMemory struct {
 
 // PermissionEvent represents the event sent to mobile app for permission prompts.
 type PermissionEvent struct {
-	ToolUseID   string            `json:"tool_use_id"`
-	Type        string            `json:"type"`        // "bash_command", "write_file", "edit_file"
-	Target      string            `json:"target"`      // filename or command
-	Description string            `json:"description"` // human-readable description
-	Preview     string            `json:"preview"`     // content preview
+	ToolUseID   string             `json:"tool_use_id"`
+	Type        string             `json:"type"`        // "bash_command", "write_file", "edit_file"
+	Target      string             `json:"target"`      // filename or command
+	Description string             `json:"description"` // human-readable description
+	Preview     string             `json:"preview"`     // content preview
 	Options     []PermissionOption `json:"options"`     // available choices
-	SessionID   string            `json:"session_id"`
-	WorkspaceID string            `json:"workspace_id"`
+	SessionID   string             `json:"session_id"`
+	WorkspaceID string             `json:"workspace_id"`
 }
 
 // PermissionOption represents a choice in a permission prompt.
@@ -126,8 +126,8 @@ func DefaultConfig() Config {
 	return Config{
 		SessionMemory: SessionMemoryConfig{
 			Enabled:     true,
-			TTL:         time.Hour,     // 1 hour idle timeout
-			MaxPatterns: 100,           // Max 100 patterns per session
+			TTL:         time.Hour, // 1 hour idle timeout
+			MaxPatterns: 100,       // Max 100 patterns per session
 		},
 	}
 }
