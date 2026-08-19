@@ -118,19 +118,27 @@ find internal cmd -name '*.go' ! -name '*_test.go' | xargs grep -hoE '^func [a-z
 
 ## 7. Interfaces and untyped data
 
-*Evidence (re-measured 2026-08-19, corrects the original brief's conflated "95"): counting
-non-test, non-generated sources under `internal/`, `cmd/`, `app.go`, and `main.go` — **95
-lines** contain `interface{}` or bare `any` (a line-count, not an occurrence-count), while the
-raw occurrence totals are **807 of `interface{}`** and **70 of bare `any`**, almost entirely
-`map[string]interface{}` in OpenRPC/JSON-RPC schema construction. `session_manager.go` alone
-accounts for a large share of them. `internal/server/http/server.go` mixes both spellings
-(`interface{}` and `any`) in the same file.*
+*Evidence (re-measured 2026-08-19, one method only, single source of truth for all three
+numbers below — no other method's figures should be quoted alongside these): for every
+non-test, non-generated source under `internal/`, `cmd/`, `app.go`, `main.go`, strip `//`
+line comments (`sed -E 's#//.*$##'`), then count. **796 lines** contain `interface{}` or bare
+`any`; the raw occurrence totals on those same comment-stripped sources are **804 of
+`interface{}`** (mostly `map[string]interface{}` in OpenRPC/JSON-RPC schema construction —
+630 of the 804 are that exact shape) and **13 of the type `any`** (across 4 files:
+`internal/server/http/server.go` — 10, `cmd/cdev/cmd/hook.go`, `internal/rpc/handler/methods/permission.go`,
+`internal/rpc/handler/methods/workspace_config.go` — 1 each; 3 of the 13 are the word "any"
+inside a string literal rather than the type, which a `\bany\b` match cannot distinguish from
+the type without a full parse — reported as-is, not filtered, since a precise type-only match
+was impractical with this method). `internal/server/http/server.go` mixes both spellings
+(`interface{}` and `any`) in the same file. Earlier drafts of this rule quoted a "95 lines"
+figure and unrelated raw (non-comment-stripped) totals of 807/70 in the same breath — those
+came from a different, uncorrected method and must not be mixed with the numbers above.*
 
 ```bash
-for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\binterface\{\}'; done | wc -l    # 807 occurrences
-for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\bany\b'; done | wc -l            # 70 occurrences (bare `any`, the type)
 for f in $(src); do sed -E 's#//.*$##' "$f" | grep -cE '\binterface\{\}|\bany\b'; done \
-  | paste -sd+ | bc                                                                       # 95 lines (sum of per-file matching-line counts)
+  | paste -sd+ - | bc                                                                     # 796 lines
+for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\binterface\{\}'; done | wc -l     # 804 occurrences
+for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\bany\b'; done | wc -l             # 13 occurrences (type `any`, comment-stripped; includes 3 string-literal false positives — see note above)
 ```
 
 - **Smell:** a large interface declared next to its single implementation; `map[string]any`
@@ -157,12 +165,25 @@ src | xargs grep -c 'time.Sleep' | awk -F: '{s+=$2} END {print s}'   # 15
 
 ## 9. Testing
 
-*Evidence: 5% total coverage threshold (`.testcoverage.yml`); ~80 of 146 non-test files have
-no matching `_test.go` file — over half ([CDEV-017]; the register's own 73 figure is close but
-methodology-sensitive to platform-suffixed files like `manager_windows.go`).*
+*Evidence (re-measured 2026-08-19; method: a source file `foo.go` counts as tested if
+`foo_test.go` exists in the same directory — strict same-basename pairing): 5% total coverage
+threshold (`.testcoverage.yml`); **80 of 147** non-test source files have no matching test
+file — over half (54%), not half ([CDEV-017]). Strict same-basename pairing with zero
+exceptions gives **82** untested (65 tested); the number below allows one exception, detailed
+next.*
+
+*Platform-suffix reconciliation: 8 platform-suffixed files exist project-wide
+(`fileid_unix.go`/`fileid_windows.go`, `terminal_reader_{darwin,linux,windows}.go`,
+`manager_unix.go`/`manager_windows.go`, `runner_windows.go`). Only **2** —
+`manager_unix.go` and `manager_windows.go` — share a package with a test file for their
+non-suffixed base (`manager_test.go`), so treating them as covered is defensible:
+82 - 2 = **80** untested, 67 tested (~45%). The other 6 platform-suffixed files have zero
+test file in their package and are not part of any reconciliation — they are simply
+untested, same as any other file. An earlier draft of this note attributed the gap to
+platform-suffixed files generally; it is 2 files, not the full set.*
 
 ```bash
-find internal cmd app.go main.go -name '*.go' ! -name '*_test.go' ! -path '*swagger*' | wc -l   # 146
+find internal cmd app.go main.go -name '*.go' ! -name '*_test.go' ! -path '*swagger*' | wc -l   # 147
 ```
 
 - **Smell:** a new concurrent code path with no test; a test asserting on wall-clock timing;

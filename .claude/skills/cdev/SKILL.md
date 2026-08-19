@@ -35,9 +35,14 @@ Locate the work on the layer map in `references/codebase-topology.md`. Enforce t
 `internal/domain/**` imports zero infrastructure.
 
 ```bash
-go list -deps ./internal/domain/... | grep -E 'zerolog|gorilla|fsnotify|mattn|spf13|tint' \
+deps=$(go list -deps ./internal/domain/... 2>&1) || { echo "CHECK DID NOT RUN: go list failed:"; echo "$deps"; exit 1; }
+echo "$deps" | grep -E 'zerolog|gorilla|fsnotify|mattn|spf13|tint' \
   && echo "INVARIANT BROKEN" || echo "OK"
 ```
+
+(A bare `go list ... | grep ... || echo OK` is a false-pass trap: if `go list` fails on a
+broken build, `grep` sees empty input, exits 1, and the `||` prints "OK" for a check that
+never ran. Capture `go list`'s own exit status first.)
 
 ## Gate 2 — Apply the standards
 
@@ -50,12 +55,16 @@ Follow `references/go-standards.md`. The top four, by measured defect frequency 
 
 ## Gate 3 — Verify
 
-Run all four. Report real output. **Never claim a gate that did not run.**
+Run all five. Report real output. **Never claim a gate that did not run.**
 
 ```bash
 make fmt && make build && make lint && make test-race
 scripts/check-file-size-ratchet.sh
 ```
+
+If the ratchet fails immediately after `make fmt`, that can be the known transient
+interaction in `references/go-standards.md` rule 5 (gofmt growing an already-over-ceiling
+file) — commit the `fmt` output and re-run before treating it as a new regression.
 
 `make lint` passes clean today (golangci-lint v1.64.8 via the Makefile's GOPATH fallback). If
 it fails, that is a regression — report it, do not skip the gate silently.

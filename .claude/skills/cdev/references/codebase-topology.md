@@ -36,10 +36,14 @@ codebase genuinely maintains.
 Verify before and after any change that touches `internal/domain/`:
 
 ```bash
-go list -deps ./internal/domain/... 2>/dev/null \
-  | grep -E 'zerolog|gorilla|fsnotify|mattn|spf13|tint' \
+deps=$(go list -deps ./internal/domain/... 2>&1) || { echo "CHECK DID NOT RUN: go list failed:"; echo "$deps"; exit 1; }
+echo "$deps" | grep -E 'zerolog|gorilla|fsnotify|mattn|spf13|tint' \
   && echo "INVARIANT BROKEN" || echo "INVARIANT HOLDS: domain imports no infra"
 ```
+
+(Capture `go list`'s own exit status before piping to `grep` — `go list ... | grep ... ||
+echo OK` false-passes when `go list` itself fails, since `grep` then sees empty input and
+the `||` branch fires for a check that never ran.)
 
 Measured 2026-08-19: **INVARIANT HOLDS**.
 
