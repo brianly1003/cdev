@@ -56,7 +56,7 @@ still open.
 | Sentinel `Err*` vars / custom error types | 43 / 5 | Vocabulary exists; wrapping is the gap |
 | `interface{}` / `any` occurrences | 95 | |
 | gofmt-unclean files | 29 | Project's own pre-commit rule not enforced |
-| `golangci-lint` installed | **no** | Lint gate cannot run at all |
+| `golangci-lint` | **v1.64.8 installed** (`~/go/bin`); `make lint` exits 0 clean | Gate works today; `which` misses it, only the Makefile's GOPATH fallback finds it |
 | Coverage threshold (`.testcoverage.yml`) | 5% | Effectively no gate |
 | Files with tests | 73 / 146 (50%) | |
 
@@ -319,13 +319,17 @@ catch the top defects above. Adding at minimum `errorlint` (catches non-`%w` wra
 `contextcheck` (catches `context.Background()` misuse), plus `bodyclose` and `gocritic`,
 converts register issue #11 from unenforced prose into a failing gate.
 
-Two known blockers, both to be resolved during implementation:
+Verified state (2026-08-19), correcting an earlier assumption in this spec:
+golangci-lint **v1.64.8 is installed** at `~/go/bin/golangci-lint`, the v1 config is valid,
+and `make lint` exits 0 clean. `which golangci-lint` fails — only the Makefile's
+`go env GOPATH` fallback resolves it — which is why the gate was initially believed dead.
+All four linters below (`errorlint`, `contextcheck`, `bodyclose`, `gocritic`) are available
+in v1.64.8, so **no v2 migration is required.**
 
-1. `golangci-lint` is not installed, so the lint gate cannot run at all today
-   (register issue #12).
-2. `.golangci.yml` uses the v1 schema. Current golangci-lint releases use a v2 schema
-   requiring `version: "2"` and a `migrate` step, so "just install it" will fail on first
-   run. **The exact version behavior must be verified during implementation, not assumed.**
+The real, narrower defect: the Makefile's install hint says `@latest`, which today yields
+golangci-lint 2.x. v2 rejects this repo's v1-schema config and its enabled `gosimple`
+(merged into `staticcheck`), so a new contributor following the documented setup gets a
+broken lint gate. The installed version is also unpinned and undocumented.
 
 Expected consequence: enabling these linters will surface a large number of pre-existing
 failures across 146 files. This is accepted and in scope. The failures are triaged into the
@@ -338,7 +342,7 @@ codebase passes or the remaining failures are explicitly excluded with recorded 
 - Other local skills and `.claude/rules/` remain untracked
 - SKILL.md ≤ ~150 lines, delegating rather than duplicating `ck:*` skills
 - `go-standards.md` rules each cite the measured defect motivating them
-- `golangci-lint` installed and `make lint` runs green (or with recorded exclusions)
+- golangci-lint version pinned and documented; install hint cannot yield an incompatible v2; `make lint` still green (or with recorded exclusions)
 - A trial task exercises all five gates end to end
 
 ---
