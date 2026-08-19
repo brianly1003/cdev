@@ -33,7 +33,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 |----|-----|--------|------|-------|
 | CDEV-001 | HIGH | open | app | Unbounded goroutine + git-subprocess fan-out per file-change |
 | CDEV-002 | HIGH | open | architecture | God objects: 4 files over 2,000 LOC |
-| CDEV-003 | MED | open | claude | 10MB scanner buffer can hang the process or truncate stream |
+| CDEV-003 | MED | fixed | claude | 10MB scanner buffer can hang the process or truncate stream |
 | CDEV-004 | MED | open | claude | Graceful SIGTERM undercut by context-cancel SIGKILL |
 | CDEV-005 | MED | open | claude | Data race on session IDs during event publish |
 | CDEV-006 | MED | open | sessioncache | Delete-vs-sync logical lost-update |
@@ -80,16 +80,6 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Verified:** 2026-08-19
 - **Symptom:** 11–18x the project's own stated file-size rule. 96-method receivers are hard to test and concentrate lock contention. 34 non-test files exceed 500 LOC.
 - **Fix:** split by responsibility (lifecycle / streaming+watchers / agent adapters / runtime state). Governed by the size ratchet: files over 400 LOC may not grow.
-- **Blocks:** none
-
-## CDEV-003 — 10MB scanner buffer can hang the process or truncate stream
-- **Severity:** MED
-- **Status:** open
-- **Location:** `internal/adapters/claude/manager.go:1179`
-- **Touches:** `internal/adapters/claude/**`
-- **Verified:** 2026-08-19
-- **Symptom:** `bufio.Scanner` capped at 10MB. A single line over 10MB makes `Scan()` return false, the goroutine exits, stdout is no longer drained, and `cmd.Wait()` can block on a full pipe. Remaining stream output is silently dropped. `sessions.go` and the codex adapter correctly use `jsonl.Reader` with a too-long skip; only the live `streamOutput` path is vulnerable.
-- **Fix:** on `bufio.ErrTooLong`, skip the line and continue scanning.
 - **Blocks:** none
 
 ## CDEV-004 — Graceful SIGTERM undercut by context-cancel SIGKILL
@@ -335,6 +325,16 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Blocks:** none
 
 ## Closed
+
+## CDEV-003 — 10MB scanner buffer can hang the process or truncate stream
+- **Severity:** MED
+- **Status:** fixed
+- **Location:** `internal/adapters/claude/manager.go:1179` (now `internal/adapters/claude/stream_scanner.go`)
+- **Touches:** `internal/adapters/claude/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `bufio.Scanner` capped at 10MB. A single line over 10MB makes `Scan()` return false, the goroutine exits, stdout is no longer drained, and `cmd.Wait()` can block on a full pipe. Remaining stream output is silently dropped. `sessions.go` and the codex adapter correctly use `jsonl.Reader` with a too-long skip; only the live `streamOutput` path was vulnerable.
+- **Fix:** FIXED in `891695f97f9ba45f2e2c83f56449159cb9e05776`. Rejected approach: recreating `bufio.Scanner` on `bufio.ErrTooLong` — verified broken, since the fresh Scanner reads the remainder of the oversized line as its next token (an 11MB line produced a spurious ~1MB fragment forwarded to the JSON parser). Used `bufio.Reader.ReadLine` instead: `isPrefix` resyncs at the real newline, dropping only the oversized line while the rest of the stream, including the very next line, is preserved intact. Extracted as `scanLines` in the new `internal/adapters/claude/stream_scanner.go` to keep `manager.go` from growing under the file-size ratchet.
+- **Blocks:** none
 
 ## CDEV-020 — ABBA deadlock in session manager
 - **Severity:** HIGH
