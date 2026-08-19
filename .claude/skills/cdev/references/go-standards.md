@@ -51,8 +51,8 @@ echo "with %w:      $(src | xargs grep 'fmt.Errorf' | grep -c '%w')"            
 
 - **Smell:** `fmt.Errorf("doing x: %v", err)`; `errors.New("Failed to ...")`.
 - **Prevention:** `%w` always when wrapping an error. Lowercase, no trailing punctuation.
-  Sentinel `Err*` vars for expected conditions (43 already exist); a typed error when callers
-  need structured data.
+  Sentinel `Err*` vars for expected conditions (47 sentinel `Err*` declarations exist, 35 of
+  them `= errors.New`); a typed error when callers need structured data.
 
 ## 4. Context propagation
 
@@ -78,12 +78,27 @@ src | xargs grep -c 'context.Background()' | awk -F: '{s+=$2} END {print s}'   #
 
 ## 6. Naming
 
-- **Smell:** `SessionManager` in package `session` (stutter — `session.SessionManager`
-  instead of `session.Manager`); `utils`/`common`/`helpers` grab-bag packages; underscores in
-  Go identifiers; a receiver name that changes between methods of the same type.
-- **Prevention:** name the type for what it does, not what package it's already in
-  (`session.Manager`, not `session.SessionManager`); name packages for what they provide;
-  `MixedCaps`; a consistent 1–2 character receiver across every method of a type.
+*Evidence (measured 2026-08-19): type stutter (`pkg.PkgThing` shape) — **0** instances, already
+compliant (e.g. `internal/session/manager.go:55` is correctly `session.Manager`, not
+`session.SessionManager`). Underscored non-test Go identifiers — **0**, already compliant.
+Vague grab-bag package names (`util`/`common`/`helper`/`misc`/`shared`) — **1**:
+`internal/server/common`.*
+
+```bash
+find internal -type d | grep -Ei '/(util|utils|common|helper|helpers|misc|shared)$'
+# -> internal/server/common
+find internal cmd -name '*.go' ! -name '*_test.go' | xargs grep -hoE '^func [a-z][a-zA-Z0-9]*_[a-zA-Z0-9_]+' | wc -l
+# -> 0
+```
+
+- **Smell:** a new type or package that reintroduces stutter or underscores (none exist
+  today — hold the line); adding anything to `internal/server/common`, the one existing
+  grab-bag package, instead of naming it for what it actually provides.
+- **Prevention:** keep doing what's already done — name the type for what it does, not what
+  package it's already in; name packages for what they provide, never `util`/`common`/
+  `helper`; `MixedCaps`; a consistent 1–2 character receiver across every method of a type.
+  When touching `internal/server/common`, prefer moving its contents into a named package over
+  adding to it.
 
 ## 7. Interfaces and untyped data
 
