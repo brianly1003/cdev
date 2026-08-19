@@ -1556,5 +1556,5 @@ Key changes from 2.2 to 2.3:
 
 - [API-REFERENCE.md](./API-REFERENCE.md) - Detailed HTTP API documentation
 - [WEBSOCKET-STABILITY.md](./WEBSOCKET-STABILITY.md) - Mobile connection stability
-- [ARCHITECTURE.md](./ARCHITECTURE.md) - System architecture
-- [READINESS-ROADMAP-SOURCE-OF-TRUTH.md](../planning/READINESS-ROADMAP-SOURCE-OF-TRUTH.md) - Product readiness and roadmap
+- [ARCHITECTURE.md](../architecture/ARCHITECTURE.md) - System architecture
+- [READINESS-ROADMAP-SOURCE-OF-TRUTH.md](../strategy/READINESS-ROADMAP-SOURCE-OF-TRUTH.md) - Product readiness and roadmap

@@ -643,7 +643,7 @@ describe('Protocol', () => {
 ## References
 
 - [VSCODE-INTEGRATION-STRATEGY.md](./VSCODE-INTEGRATION-STRATEGY.md)
-- [ACQUISITION-READY-ARCHITECTURE.md](./ACQUISITION-READY-ARCHITECTURE.md)
+- [ACQUISITION-READY-ARCHITECTURE.md](../strategy/ACQUISITION-READY-ARCHITECTURE.md)
 - [Language Server Protocol](https://microsoft.github.io/language-server-protocol/)
 - [Model Context Protocol](https://modelcontextprotocol.io/)
 - [JSON-RPC 2.0 Specification](https://www.jsonrpc.org/specification)

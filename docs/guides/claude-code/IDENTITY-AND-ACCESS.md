@@ -24,17 +24,17 @@ Setting up Claude Code requires access to Anthropic models. For teams, you can s
    - "Developer" role means users can create any kind of API key
 4. Each invited user needs to complete these steps:
    - Accept the Console invite
-   - [Check system requirements](/en/setup#system-requirements)
-   - [Install Claude Code](/en/setup#installation)
+   - Check system requirements
+   - Install Claude Code
    - Login with Console account credentials
 
 ### Cloud provider authentication
 
 **To set up Claude Code access for your team via Bedrock, Vertex, or Azure:**
 
-1. Follow the [Bedrock docs](/en/amazon-bedrock), [Vertex docs](/en/google-vertex-ai), or [Microsoft Foundry docs](/en/microsoft-foundry)
-2. Distribute the environment variables and instructions for generating cloud credentials to your users. Read more about how to [manage configuration here](/en/settings).
-3. Users can [install Claude Code](/en/setup#installation)
+1. Follow the Bedrock docs, Vertex docs, or Microsoft Foundry docs
+2. Distribute the environment variables and instructions for generating cloud credentials to your users. Read more about how to manage configuration here.
+3. Users can install Claude Code
 
 ## Access control and permissions
 
@@ -66,7 +66,7 @@ A rule that is just the tool name matches any use of that tool. For example, add
 
 #### Permission modes
 
-Claude Code supports several permission modes that can be set as the `defaultMode` in [settings files](/en/settings#settings-files):
+Claude Code supports several permission modes that can be set as the `defaultMode` in settings files:
 
 | Mode                | Description                                                                  |
 | :------------------ | :--------------------------------------------------------------------------- |
@@ -81,7 +81,7 @@ By default, Claude has access to files in the directory where it was launched. Y
 
 - **During startup**: Use `--add-dir <path>` CLI argument
 - **During session**: Use `/add-dir` slash command
-- **Persistent configuration**: Add to `additionalDirectories` in [settings files](/en/settings#settings-files)
+- **Persistent configuration**: Add to `additionalDirectories` in settings files
 
 Files in additional directories follow the same permission rules as the original working directory - they become readable without prompts, and file editing permissions follow the current permission mode.
 
@@ -152,13 +152,13 @@ Read & Edit rules both follow the [gitignore](https://git-scm.com/docs/gitignore
 
 ### Additional permission control with hooks
 
-[Claude Code hooks](/en/hooks-guide) provide a way to register custom shell commands to perform permission evaluation at runtime. When Claude Code makes a tool call, PreToolUse hooks run before the permission system runs, and the hook output can determine whether to approve or deny the tool call in place of the permission system.
+Claude Code hooks provide a way to register custom shell commands to perform permission evaluation at runtime. When Claude Code makes a tool call, PreToolUse hooks run before the permission system runs, and the hook output can determine whether to approve or deny the tool call in place of the permission system.
 
 ### Enterprise managed settings
 
 For enterprise deployments of Claude Code, administrators can configure and distribute settings to their organization through the [Claude.ai admin console](https://claude.ai/admin-settings/claude-code). These settings are fetched automatically when users authenticate and cannot be overridden locally. This feature is available to Claude for Enterprise customers. If you don't see this option in your admin console, contact your Anthropic account team to have the feature enabled.
 
-For organizations that prefer file-based policy distribution, Claude Code also supports `managed-settings.json` files that can be deployed to [system directories](/en/settings#settings-files). These policy files follow the same format as regular settings files and cannot be overridden by user or project settings.
+For organizations that prefer file-based policy distribution, Claude Code also supports `managed-settings.json` files that can be deployed to system directories. These policy files follow the same format as regular settings files and cannot be overridden by user or project settings.
 
 ### Settings precedence
 
@@ -179,7 +179,7 @@ Claude Code securely manages your authentication credentials:
 
 - **Storage location**: On macOS, API keys, OAuth tokens, and other credentials are stored in the encrypted macOS Keychain.
 - **Supported authentication types**: Claude.ai credentials, Claude API credentials, Azure Auth, Bedrock Auth, and Vertex Auth.
-- **Custom credential scripts**: The [`apiKeyHelper`](/en/settings#available-settings) setting can be configured to run a shell script that returns an API key.
+- **Custom credential scripts**: The `apiKeyHelper` setting can be configured to run a shell script that returns an API key.
 - **Refresh intervals**: By default, `apiKeyHelper` is called after 5 minutes or on HTTP 401 response. Set `CLAUDE_CODE_API_KEY_HELPER_TTL_MS` environment variable for custom refresh intervals.
 
 ---

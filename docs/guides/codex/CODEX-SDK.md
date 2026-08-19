@@ -65,7 +65,7 @@ For more details, check out the [TypeScript repo](https://github.com/openai/code
 
 ## Using Codex CLI programmatically
 
-Aside from the library, you can also use the [Codex CLI](/codex/cli) in a programmatic way using the `exec` command. This runs Codex in non-interactive mode so you can hand it a task and let it finish without requiring inline approvals.
+Aside from the library, you can also use the Codex CLI in a programmatic way using the `exec` command. This runs Codex in non-interactive mode so you can hand it a task and let it finish without requiring inline approvals.
 
 ### Non-interactive execution
 

@@ -182,6 +182,6 @@ Exit criteria:
 ## Related docs
 
 - [Backlog](./BACKLOG.md)
-- [Readiness roadmap source of truth](./READINESS-ROADMAP-SOURCE-OF-TRUTH.md)
+- [Readiness roadmap source of truth](../strategy/READINESS-ROADMAP-SOURCE-OF-TRUTH.md)
 - [Architecture](../architecture/ARCHITECTURE.md)
 - [Security](../security/SECURITY.md)

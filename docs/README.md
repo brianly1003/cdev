@@ -18,14 +18,14 @@ This directory contains all project documentation organized by category.
 | Safely access remotely | [guides/SAFE-REMOTE-ACCESS.md](./guides/SAFE-REMOTE-ACCESS.md) |
 | See planned work | [planning/BACKLOG.md](./planning/BACKLOG.md) |
 | Turn cdev into an AI Agent runtime | [planning/AI-AGENT-RUNTIME-ROADMAP.md](./planning/AI-AGENT-RUNTIME-ROADMAP.md) |
-| Execute market readiness plan | [planning/MARKET-READINESS-EXECUTION-PLAN-2026.md](./planning/MARKET-READINESS-EXECUTION-PLAN-2026.md) |
+| Execute market readiness plan | [strategy/MARKET-READINESS-EXECUTION-PLAN-2026.md](./strategy/MARKET-READINESS-EXECUTION-PLAN-2026.md) |
 | **Setup workspace manager** | [guides/WORKSPACE-MANAGER-SETUP.md](./guides/WORKSPACE-MANAGER-SETUP.md) |
 | **Fix a problem** | [guides/TROUBLESHOOTING.md](./guides/TROUBLESHOOTING.md) |
 | **Integrate iOS app** | [mobile/IOS-INTEGRATION-GUIDE.md](./mobile/IOS-INTEGRATION-GUIDE.md) |
 | **View worktree conversations on iOS** | [mobile/IOS-WORKTREE-CONVERSATIONS.md](./mobile/IOS-WORKTREE-CONVERSATIONS.md) |
 | **LIVE session support** | [mobile/LIVE-SESSION-INTEGRATION.md](./mobile/LIVE-SESSION-INTEGRATION.md) |
 | **Integrate with VS Code** | [architecture/VSCODE-INTEGRATION-STRATEGY.md](./architecture/VSCODE-INTEGRATION-STRATEGY.md) |
-| **Acquisition strategy** | [architecture/ACQUISITION-READY-ARCHITECTURE.md](./architecture/ACQUISITION-READY-ARCHITECTURE.md) |
+| **Acquisition strategy** | [strategy/ACQUISITION-READY-ARCHITECTURE.md](./strategy/ACQUISITION-READY-ARCHITECTURE.md) |
 | **Multi-agent (Claude/Gemini/Codex)** | [architecture/MULTI-AGENT-ARCHITECTURE.md](./architecture/MULTI-AGENT-ARCHITECTURE.md) |
 
 ---
@@ -46,7 +46,6 @@ docs/
 ├── architecture/              # Architecture & Design docs
 │   ├── ARCHITECTURE.md        # Technical architecture
 │   ├── DESIGN-SPEC.md         # Design specification with status
-│   ├── ACQUISITION-READY-ARCHITECTURE.md  # Acquisition strategy
 │   ├── VSCODE-INTEGRATION-STRATEGY.md     # VS Code integration guide
 │   ├── TRANSPORT-ARCHITECTURE-ANALYSIS.md # WebSocket vs HTTP analysis
 │   ├── WORKTREE-SESSION-ARCHITECTURE.md   # Workspace vs project-path/worktree session model
@@ -68,13 +67,21 @@ docs/
 ├── guides/                    # Guides & Testing docs
 │   ├── WORKSPACE-MANAGER-SETUP.md  # Workspace manager setup with VS Code tunnels
 │   ├── SAFE-REMOTE-ACCESS.md  # Safe remote access (tunnels + auth)
-│   ├── CLAUDE-CLI.md          # Claude CLI reference
-│   └── TROUBLESHOOTING.md     # Common issues and solutions
-└── planning/                  # Project Management docs
-    ├── BACKLOG.md             # Product backlog
-    ├── AI-AGENT-RUNTIME-ROADMAP.md # Transformation plan: controller -> AI Agent runtime
-    ├── READINESS-ROADMAP-SOURCE-OF-TRUTH.md # Authoritative readiness/roadmap
-    └── POSITIONING-GTM-SOLO-DEV.md # Positioning + go-to-market plan
+│   ├── TROUBLESHOOTING.md     # Common issues and solutions
+│   ├── claude-code/           # Claude Code-specific guides
+│   └── codex/                 # Codex-specific guides
+├── planning/                  # Project Management docs
+│   ├── BACKLOG.md             # Product backlog
+│   └── AI-AGENT-RUNTIME-ROADMAP.md # Transformation plan: controller -> AI Agent runtime
+├── strategy/                  # Business/GTM docs (see below)
+│   ├── ACQUISITION-READY-ARCHITECTURE.md  # Acquisition strategy
+│   ├── READINESS-ROADMAP-SOURCE-OF-TRUTH.md # Authoritative readiness/roadmap
+│   ├── POSITIONING-GTM-SOLO-DEV.md    # Positioning + go-to-market plan
+│   ├── MARKET-READINESS-EXECUTION-PLAN-2026.md # 30/60/90 market readiness plan
+│   └── AUTO-CLAUDE-COMPARISON-SUMMARY.md # Competitive comparison summary
+├── issues/                    # Known issues & investigation notes
+│   └── CONCURRENCY-GUIDE.md
+└── development/                # Contributor/process docs (forthcoming)
 ```
 
 ---
@@ -122,7 +129,6 @@ docs/
 |----------|-------------|
 | [architecture/ARCHITECTURE.md](./architecture/ARCHITECTURE.md) | Technical architecture and component design |
 | [architecture/DESIGN-SPEC.md](./architecture/DESIGN-SPEC.md) | Original design specification with implementation status |
-| [architecture/ACQUISITION-READY-ARCHITECTURE.md](./architecture/ACQUISITION-READY-ARCHITECTURE.md) | **Strategy** - Making cdev acquisition-ready for VS Code/Microsoft |
 | [architecture/VSCODE-INTEGRATION-STRATEGY.md](./architecture/VSCODE-INTEGRATION-STRATEGY.md) | **Strategy** - Detailed VS Code integration and JSON-RPC 2.0 migration |
 | [architecture/TRANSPORT-ARCHITECTURE-ANALYSIS.md](./architecture/TRANSPORT-ARCHITECTURE-ANALYSIS.md) | **Analysis** - WebSocket vs HTTP dual-protocol evaluation |
 | [architecture/MULTI-AGENT-ARCHITECTURE.md](./architecture/MULTI-AGENT-ARCHITECTURE.md) | **Strategy** - Multi-agent support for Claude, Gemini, and Codex |
@@ -135,7 +141,7 @@ docs/
 - Cross-platform considerations
 - JSON-RPC 2.0 protocol alignment (LSP-compatible)
 - VS Code extension architecture
-- Acquisition readiness and multi-IDE support
+- Multi-IDE support
 - Multi-agent support (Claude, Gemini, Codex)
 
 ---
@@ -189,26 +195,45 @@ docs/
 |----------|-------------|
 | [guides/WORKSPACE-MANAGER-SETUP.md](./guides/WORKSPACE-MANAGER-SETUP.md) | **Step-by-step workspace manager setup with VS Code tunnels** |
 | [guides/SAFE-REMOTE-ACCESS.md](./guides/SAFE-REMOTE-ACCESS.md) | Safe remote access with tunnels + auth |
-| [guides/CLAUDE-CLI.md](./guides/CLAUDE-CLI.md) | Claude CLI reference and flags |
 | [guides/TROUBLESHOOTING.md](./guides/TROUBLESHOOTING.md) | Common issues and solutions |
+| [guides/claude-code/IDENTITY-AND-ACCESS.md](./guides/claude-code/IDENTITY-AND-ACCESS.md) | Claude Code identity, access, and permission model notes |
+| [guides/codex/CODEX-SDK.md](./guides/codex/CODEX-SDK.md) | Codex SDK usage notes |
 
 ---
 
-### 7. Project Management & Strategy
-*For planning, tracking, and strategic direction*
+### 7. Project Management
+*For planning and tracking*
 
 | Document | Description |
 |----------|-------------|
 | [planning/BACKLOG.md](./planning/BACKLOG.md) | Product backlog with prioritized work items |
 | [planning/AI-AGENT-RUNTIME-ROADMAP.md](./planning/AI-AGENT-RUNTIME-ROADMAP.md) | Phased plan to evolve cdev into a secure AI Agent runtime |
-| [planning/MARKET-READINESS-EXECUTION-PLAN-2026.md](./planning/MARKET-READINESS-EXECUTION-PLAN-2026.md) | Actionable 30/60/90 strategy for cdev + cdev-ios market readiness |
-| [planning/READINESS-ROADMAP-SOURCE-OF-TRUTH.md](./planning/READINESS-ROADMAP-SOURCE-OF-TRUTH.md) | **Authoritative** readiness + roadmap status |
-| [planning/POSITIONING-GTM-SOLO-DEV.md](./planning/POSITIONING-GTM-SOLO-DEV.md) | Positioning + go-to-market plan (solo devs) |
 
 **Key Topics:**
-- Authoritative readiness + roadmap status
-- Positioning + go-to-market
+- AI Agent runtime roadmap
 - Prioritized backlog items
+
+---
+
+### 7b. Business & Strategy (`docs/strategy/`)
+*Business/GTM content, held outside the engineering tree*
+
+These documents cover acquisition strategy, market positioning, and go-to-market planning.
+They are not required reading for contributing code and are kept separate from the
+architecture/planning docs above so that engineering docs stay focused on the system itself.
+
+| Document | Description |
+|----------|-------------|
+| [strategy/ACQUISITION-READY-ARCHITECTURE.md](./strategy/ACQUISITION-READY-ARCHITECTURE.md) | **Strategy** - Making cdev acquisition-ready for VS Code/Microsoft |
+| [strategy/READINESS-ROADMAP-SOURCE-OF-TRUTH.md](./strategy/READINESS-ROADMAP-SOURCE-OF-TRUTH.md) | **Authoritative** readiness + roadmap status |
+| [strategy/POSITIONING-GTM-SOLO-DEV.md](./strategy/POSITIONING-GTM-SOLO-DEV.md) | Positioning + go-to-market plan (solo devs) |
+| [strategy/MARKET-READINESS-EXECUTION-PLAN-2026.md](./strategy/MARKET-READINESS-EXECUTION-PLAN-2026.md) | Actionable 30/60/90 strategy for cdev + cdev-ios market readiness |
+| [strategy/AUTO-CLAUDE-COMPARISON-SUMMARY.md](./strategy/AUTO-CLAUDE-COMPARISON-SUMMARY.md) | Competitive comparison summary |
+
+**Key Topics:**
+- Acquisition readiness
+- Positioning + go-to-market
+- Market readiness execution plan
 
 ---
 
@@ -235,7 +260,6 @@ docs/
 | WEBSOCKET-STABILITY.md | api | 1.0 | Current |
 | ARCHITECTURE.md | architecture | 1.0 | Current |
 | DESIGN-SPEC.md | architecture | 1.0 | Current |
-| ACQUISITION-READY-ARCHITECTURE.md | architecture | 1.0 | Active |
 | VSCODE-INTEGRATION-STRATEGY.md | architecture | 1.0 | Active |
 | TRANSPORT-ARCHITECTURE-ANALYSIS.md | architecture | 1.0 | Active |
 | MULTI-AGENT-ARCHITECTURE.md | architecture | 1.0 | Active |
@@ -250,13 +274,14 @@ docs/
 | SESSION-AWARENESS.md | mobile | 1.0 | Current |
 | IOS-HOOKS-INTEGRATION.md | mobile | 1.0 | Current |
 | WORKSPACE-MANAGER-SETUP.md | guides | 1.0 | Current |
-| CLAUDE-CLI.md | guides | 1.0 | Current |
 | TROUBLESHOOTING.md | guides | 1.1 | Current |
 | BACKLOG.md | planning | 1.0 | Active |
-| READINESS-ROADMAP-SOURCE-OF-TRUTH.md | planning | 1.0 | Active |
 | AI-AGENT-RUNTIME-ROADMAP.md | planning | 1.0 | Active |
-| MARKET-READINESS-EXECUTION-PLAN-2026.md | planning | 1.0 | Draft |
-| POSITIONING-GTM-SOLO-DEV.md | planning | 1.0 | Draft |
+| ACQUISITION-READY-ARCHITECTURE.md | strategy | 1.0 | Active |
+| READINESS-ROADMAP-SOURCE-OF-TRUTH.md | strategy | 1.0 | Active |
+| POSITIONING-GTM-SOLO-DEV.md | strategy | 1.0 | Draft |
+| MARKET-READINESS-EXECUTION-PLAN-2026.md | strategy | 1.0 | Draft |
+| AUTO-CLAUDE-COMPARISON-SUMMARY.md | strategy | 1.0 | Draft |
 
 ---
 
@@ -272,6 +297,8 @@ docs/
 - `security/` - Security documentation
 - `guides/` - How-to guides and tutorials
 - `planning/` - Project management docs
+- `strategy/` - Business/GTM docs, out of the engineering tree
+- `issues/` - Known issues and investigation notes
 
 ### Updates
 - Update document status when making changes
