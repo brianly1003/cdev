@@ -308,3 +308,12 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** FIXED in Dec 2025 by making lock order consistent. Lock-ordering rules and thread-safe patterns extracted to `docs/development/go-concurrency.md`.
 - **Related:** [CDEV-013] is the class of manual-unlock sites that made this possible.
 - **Blocks:** none
+
+## Open Questions
+
+- Is `sessioncache.Start()` / `Stop()` ever invoked concurrently in practice? Governs whether
+  the cache `watcher` field access is reachable. Relates to [CDEV-006].
+- Does any caller rely on `Stop()` killing the process synchronously? If so, [CDEV-004]'s
+  missing grace window matters more than its MED severity suggests.
+- `docs/samples/` is gitignored yet contains a tracked file (`jsonrpc-specs.json`). Untrack
+  it, or un-ignore it? Deferred from Phase 1 Task 5.
