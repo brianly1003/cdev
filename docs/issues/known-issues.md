@@ -31,7 +31,141 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 
 | ID | Sev | Status | Area | Title |
 |----|-----|--------|------|-------|
+| CDEV-001 | HIGH | open | app | Unbounded goroutine + git-subprocess fan-out per file-change |
+| CDEV-002 | HIGH | open | architecture | God objects: 4 files over 2,000 LOC |
+| CDEV-003 | MED | open | claude | 10MB scanner buffer can hang the process or truncate stream |
+| CDEV-004 | MED | open | claude | Graceful SIGTERM undercut by context-cancel SIGKILL |
+| CDEV-005 | MED | open | claude | Data race on session IDs during event publish |
+| CDEV-006 | MED | open | sessioncache | Delete-vs-sync logical lost-update |
+| CDEV-007 | MED | open | git | DiffAll spawns 2xN git subprocesses serially |
+| CDEV-008 | MED | open | watcher | Rename coalescing drops events |
+| CDEV-009 | MED | open | hub | Subscribers have no internal synchronization |
+| CDEV-010 | MED | open | architecture | HTTP and RPC re-implement git operations |
+| CDEV-011 | MED | open | project-wide | Inconsistent error wrapping and error-string style |
+| CDEV-012 | MED | open | tooling | gofmt backlog; lint setup broken for new contributors |
 
 ## Issues
+
+## CDEV-001 — Unbounded goroutine + git-subprocess fan-out per file-change
+- **Severity:** HIGH
+- **Status:** open
+- **Location:** `internal/app/app.go:194,203`
+- **Touches:** `internal/app/**`, `internal/adapters/git/**`, `internal/adapters/watcher/**`
+- **Verified:** 2026-08-19
+- **Symptom:** every file-change event spawns an unbounded `go handleFileChangeForGitDiff` / `go handleFileChangeForRepoIndex`. A burst (branch switch, build output) fans out to N concurrent `git` subprocesses on one repo, causing a process storm and `index.lock` contention.
+- **Fix:** route through a bounded worker pool or semaphore, plus single-flight per repo.
+- **Related:** [CDEV-014] is the same defect as a class.
+- **Blocks:** none
+
+## CDEV-002 — God objects: 4 files over 2,000 LOC
+- **Severity:** HIGH
+- **Status:** open
+- **Location:** `internal/rpc/handler/methods/session_manager.go` (3,648), `internal/session/manager.go` (3,380, 96 methods), `internal/server/http/server.go` (2,821), `internal/adapters/git/tracker.go` (2,286)
+- **Touches:** `internal/session/**`, `internal/rpc/handler/methods/**`, `internal/server/http/**`, `internal/adapters/git/**`
+- **Verified:** 2026-08-19
+- **Symptom:** 11–18x the project's own stated file-size rule. 96-method receivers are hard to test and concentrate lock contention. 34 non-test files exceed 500 LOC.
+- **Fix:** split by responsibility (lifecycle / streaming+watchers / agent adapters / runtime state). Governed by the size ratchet: files over 400 LOC may not grow.
+- **Blocks:** none
+
+## CDEV-003 — 10MB scanner buffer can hang the process or truncate stream
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/claude/manager.go:1179`
+- **Touches:** `internal/adapters/claude/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `bufio.Scanner` capped at 10MB. A single line over 10MB makes `Scan()` return false, the goroutine exits, stdout is no longer drained, and `cmd.Wait()` can block on a full pipe. Remaining stream output is silently dropped. `sessions.go` and the codex adapter correctly use `jsonl.Reader` with a too-long skip; only the live `streamOutput` path is vulnerable.
+- **Fix:** on `bufio.ErrTooLong`, skip the line and continue scanning.
+- **Blocks:** none
+
+## CDEV-004 — Graceful SIGTERM undercut by context-cancel SIGKILL
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/claude/manager.go:1107-1117`
+- **Touches:** `internal/adapters/claude/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `m.cancel()` is called first (line 1108). Because `cmd` comes from `exec.CommandContext`, cancelling the context triggers `Process.Kill()` (SIGKILL) immediately, so the subsequent `terminateProcess` SIGTERM has no grace window.
+- **Fix:** either drop the SIGTERM pretense, or set `cmd.Cancel` and `cmd.WaitDelay` (Go 1.20+) for a real SIGTERM to wait to SIGKILL escalation.
+- **Blocks:** none
+
+## CDEV-005 — Data race on session IDs during event publish
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/claude/manager.go` (`publishEvent` / `SetContext` vs `SetSessionID`)
+- **Touches:** `internal/adapters/claude/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `m.sessionID` and `m.claudeSessionID` are read without the lock on the reader goroutine while `SetSessionID` writes them under `m.mu`. A genuine memory-model race, not currently caught by `-race` because no test exercises the path.
+- **Fix:** snapshot both fields under `m.mu` before publishing.
+- **Blocks:** none
+
+## CDEV-006 — Delete-vs-sync logical lost-update
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/sessioncache/cache.go` (`DeleteSession` / `DeleteAllSessions` vs `syncFile` / `fullSync`)
+- **Touches:** `internal/adapters/sessioncache/**`
+- **Verified:** 2026-08-19
+- **Symptom:** delete paths hold `c.mu`; the sync loops touch the DB without it. A delete can interleave with a concurrent `INSERT OR REPLACE`, resurrecting a just-deleted session. Not a Go data race (`*sql.DB` is goroutine-safe) but a lost update.
+- **Fix:** serialize on a single writer, or take `c.mu` in the sync paths.
+- **Blocks:** none
+
+## CDEV-007 — DiffAll spawns 2xN git subprocesses serially
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/git/tracker.go:250-287`
+- **Touches:** `internal/adapters/git/**`
+- **Verified:** 2026-08-19
+- **Symptom:** runs `git diff` and `git diff --cached` once per file, serially. Slow on large changesets.
+- **Fix:** one `git diff` plus one `git diff --cached` across all paths, then parse per-file.
+- **Blocks:** none
+
+## CDEV-008 — Rename coalescing drops events
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/adapters/watcher/watcher.go:285`
+- **Touches:** `internal/adapters/watcher/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `pendingRenames` is keyed by directory, so rapid renames in the same directory overwrite the prior pending entry and the earlier rename's old path is never emitted.
+- **Fix:** key uniquely per rename, or hold a slice per directory.
+- **Blocks:** none
+
+## CDEV-009 — Subscribers have no internal synchronization
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/hub/subscriber.go:9-54,67-107`
+- **Touches:** `internal/hub/**`
+- **Verified:** 2026-08-19
+- **Symptom:** in `ChannelSubscriber` and `LogSubscriber`, `closed` is read in `Send()` and written in `Close()` without a guard, and `Send` does `s.send <- event` after the check. Used outside the hub's lock serialization this panics on send-to-closed-channel. Safe today only because the hub serializes Send and Close.
+- **Fix:** add a mutex, or `sync/atomic` plus recover, so the type is safe standalone.
+- **Blocks:** none
+
+## CDEV-010 — HTTP and RPC re-implement git operations
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/rpc/handler/methods/git.go` vs `internal/server/http/server.go`
+- **Touches:** `internal/rpc/handler/methods/**`, `internal/server/http/**`, `internal/adapters/git/**`
+- **Verified:** 2026-08-19
+- **Symptom:** two transports re-implement git operations against two different abstractions; `git.go` declares its own `GitProvider` overlapping the domain's `ports.GitTracker`.
+- **Fix:** one shared application service over `ports.GitTracker`; both transports call it.
+- **Blocks:** none
+
+## CDEV-011 — Inconsistent error wrapping and error-string style
+- **Severity:** MED
+- **Status:** open
+- **Location:** project-wide
+- **Touches:** `internal/**`, `cmd/**`, `app.go`, `main.go`
+- **Verified:** 2026-08-19
+- **Symptom:** only 181 of 416 `fmt.Errorf` calls use `%w` (43.5%); the rest flatten the chain and break `errors.Is`/`errors.As`. Separately, 13 error strings start with a capital letter, against Go convention. A vocabulary already exists (43 sentinel `Err*` vars, 5 custom error types) — the gap is wrapping discipline.
+- **Fix:** standardize on `%w`; lowercase error strings with no trailing punctuation. Enforce via the `errorlint` linter added in Phase 3 Task 19.
+- **Blocks:** none
+
+## CDEV-012 — gofmt backlog; lint setup broken for new contributors
+- **Severity:** MED
+- **Status:** open
+- **Location:** `Makefile:313,319` (install hint), `.golangci.yml` (unpinned v1 schema)
+- **Touches:** `.golangci.yml`, `Makefile`, `.github/**`
+- **Verified:** 2026-08-19
+- **Symptom:** two separate defects. (1) 29 files are not `gofmt`-clean, violating the project's own pre-commit rule. (2) Setup is broken for anyone new: the Makefile hint says `go install .../golangci-lint@latest`, which today installs 2.x, and v2 rejects both this repo's v1-schema `.golangci.yml` and its enabled `gosimple` (merged into `staticcheck` in v2). The working v1.64.8 is unpinned and undocumented, so nothing records what version this config targets.
+- **Fix:** run `make fmt`; pin the golangci-lint version and document it; correct the install hint so following it cannot yield an incompatible v2.
+- **Note:** an earlier draft of this issue claimed `make lint` could not run at all. That was wrong — golangci-lint v1.64.8 is installed at `~/go/bin` and `make lint` exits 0 clean. `which golangci-lint` fails (that path is not on the interactive PATH); only the Makefile's `go env GOPATH` fallback resolves it, which is what caused the misdiagnosis.
+- **Blocks:** none (CDEV-011 enforcement is unblocked — the gate already runs)
 
 ## Closed
