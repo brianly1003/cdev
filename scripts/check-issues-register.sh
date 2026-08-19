@@ -30,6 +30,28 @@ while IFS= read -r id; do
     printf '%s\n' "$body" | grep -qE "^- \*\*$k:\*\*" \
       || { echo "$id: missing required field '$k'"; fail=1; }
   done
+
+  # Section-order check: a `fixed` entry must live after the `## Closed`
+  # heading; any other status must live before it. Section-blind field
+  # checks above cannot catch a `fixed` entry left under `## Issues` (or a
+  # non-fixed entry misplaced under `## Closed`) — this is that exact drift
+  # class (see CDEV-012's misplacement, corrected in this pass).
+  status=$(printf '%s\n' "$body" | grep -E '^- \*\*Status:\*\*' | head -1 | sed -E 's/^- \*\*Status:\*\* *//')
+  heading_line=$(grep -n "^## $id " "$REG" | head -1 | cut -d: -f1)
+  closed_line=$(grep -n '^## Closed$' "$REG" | head -1 | cut -d: -f1)
+  if [ -n "$heading_line" ] && [ -n "$closed_line" ]; then
+    if [ "$status" = "fixed" ]; then
+      if [ "$heading_line" -lt "$closed_line" ]; then
+        echo "$id: Status is 'fixed' but section appears before '## Closed' (line $heading_line < $closed_line)"
+        fail=1
+      fi
+    else
+      if [ "$heading_line" -gt "$closed_line" ]; then
+        echo "$id: Status is '$status' (not fixed) but section appears after '## Closed' (line $heading_line > $closed_line)"
+        fail=1
+      fi
+    fi
+  fi
 done < "$tmp/det"
 
 if [ "$fail" -eq 0 ]; then

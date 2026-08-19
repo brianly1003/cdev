@@ -35,7 +35,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-002 | HIGH | open | architecture | God objects: 4 files over 2,000 LOC |
 | CDEV-003 | MED | fixed | claude | 10MB scanner buffer can hang the process or truncate stream |
 | CDEV-004 | MED | open | claude | Graceful SIGTERM undercut by context-cancel SIGKILL |
-| CDEV-005 | MED | open | claude | Data race on session IDs during event publish |
+| CDEV-005 | MED | open | claude | Data race on session/workspace IDs during event publish |
 | CDEV-006 | MED | open | sessioncache | Delete-vs-sync logical lost-update |
 | CDEV-007 | MED | open | git | DiffAll spawns 2xN git subprocesses serially |
 | CDEV-008 | MED | open | watcher | Rename coalescing drops events |
@@ -47,7 +47,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-014 | MED | open | concurrency | CLASS: 79 goroutine launches, zero bounded fan-out |
 | CDEV-015 | MED | verified | project-wide | CLASS: 33 context.Background() root calls; contextcheck flags 65 call-chain sites |
 | CDEV-016 | LOW | open | project-wide | CLASS: 15 time.Sleep calls used for synchronization |
-| CDEV-017 | MED | open | testing | CLASS: coverage gate set to 5%, half of files untested |
+| CDEV-017 | MED | open | testing | CLASS: coverage gate set to 5%, over half of files untested |
 | CDEV-018 | — | not-an-issue | git | Lockless isRepo/repoRoot reads in tracker.go |
 | CDEV-019 | — | not-an-issue | claude | PTY goroutine writing to a closed ptmx |
 | CDEV-020 | HIGH | fixed | session | ABBA deadlock in session manager |
@@ -92,13 +92,13 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** either drop the SIGTERM pretense, or set `cmd.Cancel` and `cmd.WaitDelay` (Go 1.20+) for a real SIGTERM to wait to SIGKILL escalation.
 - **Blocks:** none
 
-## CDEV-005 — Data race on session IDs during event publish
+## CDEV-005 — Data race on session/workspace IDs during event publish
 - **Severity:** MED
 - **Status:** open
-- **Location:** `internal/adapters/claude/manager.go` (`publishEvent` / `SetContext` vs `SetSessionID`)
+- **Location:** `internal/adapters/claude/manager.go:164-172` (`publishEvent`, calling `events.BaseEvent.SetContext`) vs `SetSessionID`
 - **Touches:** `internal/adapters/claude/**`
-- **Verified:** 2026-08-19
-- **Symptom:** `m.sessionID` and `m.claudeSessionID` are read without the lock on the reader goroutine while `SetSessionID` writes them under `m.mu`. A genuine memory-model race, not currently caught by `-race` because no test exercises the path.
+- **Verified:** 2026-08-19 (corrects an earlier version of this entry, which named `m.claudeSessionID` — every read of that field is locked, at `manager.go:1327-1329` (RLock) and `:1458-1460` (Lock); it is not part of this race)
+- **Symptom:** `publishEvent` reads `m.sessionID` and `m.workspaceID` without holding `m.mu` (`manager.go:164-172`) while `SetSessionID` writes `m.sessionID` under `m.mu`. A genuine memory-model race on both fields, not currently caught by `-race` because no test exercises the path.
 - **Fix:** snapshot both fields under `m.mu` before publishing.
 - **Blocks:** none
 
@@ -165,17 +165,6 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** convert the 35 `errorlint` sites to `errors.Is`/`errors.As` opportunistically (TARGET, not a closure — enforced going forward via the `errorlint` linter added in Phase 3 Task 19, with the 20 files carrying today's findings temporarily excluded in `.golangci.yml`, each tagged `# CDEV-011`). Lowercase the 13 capitalized error strings with no trailing punctuation. The `%w` wrapping discipline itself needs no fix — it is already 100% correct where it applies.
 - **Blocks:** none
 
-## CDEV-012 — gofmt backlog; lint setup broken for new contributors
-- **Severity:** MED
-- **Status:** fixed
-- **Location:** `Makefile:313,319` (install hint), `.golangci.yml` (unpinned v1 schema)
-- **Touches:** `.golangci.yml`, `Makefile`, `.github/**`
-- **Verified:** 2026-08-19
-- **Symptom:** two separate defects. (1) 29 files are not `gofmt`-clean, violating the project's own pre-commit rule. (2) Setup is broken for anyone new: the Makefile hint says `go install .../golangci-lint@latest`, which today installs 2.x, and v2 rejects both this repo's v1-schema `.golangci.yml` and its enabled `gosimple` (merged into `staticcheck` in v2). The working v1.64.8 is unpinned and undocumented, so nothing records what version this config targets.
-- **Fix:** ran `make fmt` (29 files reformatted, `gofmt -l` now reports 0); pinned golangci-lint to v1.64.8 in both Makefile install hints and added a version-targeting comment to the top of `.golangci.yml`; qualified (not removed) the `brew install` suggestion since brew ships 2.12.2, which cannot read this config.
-- **Note:** an earlier draft of this issue claimed `make lint` could not run at all. That was wrong — golangci-lint v1.64.8 is installed at `~/go/bin` and `make lint` exits 0 clean. `which golangci-lint` fails (that path is not on the interactive PATH); only the Makefile's `go env GOPATH` fallback resolves it, which is what caused the misdiagnosis.
-- **Blocks:** none (CDEV-011 enforcement is unblocked — the gate already runs)
-
 ## CDEV-013 — CLASS: 170 of 440 lock acquisitions do not defer the unlock
 - **Severity:** MED
 - **Status:** open
@@ -218,13 +207,13 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** TARGET. Replace with channels, `sync.Cond`, or polling with a timeout. Sleep is acceptable only in backoff/retry, and must be commented as such.
 - **Blocks:** none
 
-## CDEV-017 — CLASS: coverage gate set to 5%, half of files untested
+## CDEV-017 — CLASS: coverage gate set to 5%, over half of files untested
 - **Severity:** MED
 - **Status:** open
 - **Location:** `.testcoverage.yml` (`threshold.total: 5`)
 - **Touches:** `.testcoverage.yml`, `internal/**`
 - **Verified:** 2026-08-19
-- **Symptom:** a 5% total threshold is not a gate. 73 of 146 non-test source files have no test file. No test exercises the burst file-change fan-out ([CDEV-001]), lines over 10MB ([CDEV-003]), or Stop-during-stream ([CDEV-004]).
+- **Symptom:** a 5% total threshold is not a gate. 80 of 147 non-test source files (54%, over half) have no matching test file, using same-basename pairing (`foo.go`/`foo_test.go` in the same directory) with a 2-file allowance for platform-suffixed variants sharing a package with their base's test file (`manager_unix.go`/`manager_windows.go` via `manager_test.go`); 82 untested under strict same-basename pairing with no allowance. See `references/go-standards.md` rule 9 for the full method. No test exercises the burst file-change fan-out ([CDEV-001]), lines over 10MB ([CDEV-003]), or Stop-during-stream ([CDEV-004]).
 - **Fix:** TARGET. Raise the threshold in steps as coverage rises; add concurrent stress tests for the three paths above. The target value is undecided — see spec unresolved question 5.
 - **Blocks:** none
 
@@ -336,6 +325,17 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** FIXED in `891695f97f9ba45f2e2c83f56449159cb9e05776`. Rejected approach: recreating `bufio.Scanner` on `bufio.ErrTooLong` — verified broken, since the fresh Scanner reads the remainder of the oversized line as its next token (an 11MB line produced a spurious ~1MB fragment forwarded to the JSON parser). Used `bufio.Reader.ReadLine` instead: `isPrefix` resyncs at the real newline, dropping only the oversized line while the rest of the stream, including the very next line, is preserved intact. Extracted as `scanLines` in the new `internal/adapters/claude/stream_scanner.go` to keep `manager.go` from growing under the file-size ratchet.
 - **Blocks:** none
 
+## CDEV-012 — gofmt backlog; lint setup broken for new contributors
+- **Severity:** MED
+- **Status:** fixed
+- **Location:** `Makefile:313,319` (install hint), `.golangci.yml` (unpinned v1 schema)
+- **Touches:** `.golangci.yml`, `Makefile`, `.github/**`
+- **Verified:** 2026-08-19
+- **Symptom:** two separate defects. (1) 29 files are not `gofmt`-clean, violating the project's own pre-commit rule. (2) Setup is broken for anyone new: the Makefile hint says `go install .../golangci-lint@latest`, which today installs 2.x, and v2 rejects both this repo's v1-schema `.golangci.yml` and its enabled `gosimple` (merged into `staticcheck` in v2). The working v1.64.8 is unpinned and undocumented, so nothing records what version this config targets.
+- **Fix:** ran `make fmt` (29 files reformatted, `gofmt -l` now reports 0); pinned golangci-lint to v1.64.8 in both Makefile install hints and added a version-targeting comment to the top of `.golangci.yml`; qualified (not removed) the `brew install` suggestion since brew ships 2.12.2, which cannot read this config.
+- **Note:** an earlier draft of this issue claimed `make lint` could not run at all. That was wrong — golangci-lint v1.64.8 is installed at `~/go/bin` and `make lint` exits 0 clean. `which golangci-lint` fails (that path is not on the interactive PATH); only the Makefile's `go env GOPATH` fallback resolves it, which is what caused the misdiagnosis.
+- **Blocks:** none (CDEV-011 enforcement is unblocked — the gate already runs)
+
 ## CDEV-020 — ABBA deadlock in session manager
 - **Severity:** HIGH
 - **Status:** fixed
@@ -353,5 +353,3 @@ closure: new code complies, existing code is reduced opportunistically, the coun
   the cache `watcher` field access is reachable. Relates to [CDEV-006].
 - Does any caller rely on `Stop()` killing the process synchronously? If so, [CDEV-004]'s
   missing grace window matters more than its MED severity suggests.
-- `docs/samples/` is gitignored yet contains a tracked file (`jsonrpc-specs.json`). Untrack
-  it, or un-ignore it? Deferred from Phase 1 Task 5.
