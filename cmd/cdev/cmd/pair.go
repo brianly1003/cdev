@@ -187,4 +187,3 @@ func applyExternalURL(info *pairing.PairingInfo, externalURL string) {
 	}
 	info.WebSocket = wsURL + "/ws"
 }
-

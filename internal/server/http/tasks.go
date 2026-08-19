@@ -65,36 +65,36 @@ func (h *TaskHandler) RegisterRoutes(mux *http.ServeMux) {
 
 // WebhookPayload is the expected payload from LazyAdmin CdevWebhookService.
 type WebhookPayload struct {
-	Trigger     WebhookTrigger  `json:"trigger"`
-	WorkspaceID string          `json:"workspace_id"`
-	TaskType    string          `json:"task_type"`
-	Title       string          `json:"title"`
-	Description string          `json:"description,omitempty"`
-	Severity    string          `json:"severity,omitempty"`
-	Labels      []string        `json:"labels,omitempty"`
-	CaseID      *int            `json:"case_id,omitempty"`
-	TaskYAML    string          `json:"task_yaml,omitempty"`
-	Anchors     *task.Anchors   `json:"anchors,omitempty"`
+	Trigger     WebhookTrigger      `json:"trigger"`
+	WorkspaceID string              `json:"workspace_id"`
+	TaskType    string              `json:"task_type"`
+	Title       string              `json:"title"`
+	Description string              `json:"description,omitempty"`
+	Severity    string              `json:"severity,omitempty"`
+	Labels      []string            `json:"labels,omitempty"`
+	CaseID      *int                `json:"case_id,omitempty"`
+	TaskYAML    string              `json:"task_yaml,omitempty"`
+	Anchors     *task.Anchors       `json:"anchors,omitempty"`
 	Constraints *WebhookConstraints `json:"constraints,omitempty"`
 	Origin      *WebhookOrigin      `json:"origin,omitempty"`
-	CaseContext json.RawMessage `json:"case_context,omitempty"`
-	Prompt      string          `json:"prompt,omitempty"`
+	CaseContext json.RawMessage     `json:"case_context,omitempty"`
+	Prompt      string              `json:"prompt,omitempty"`
 }
 
 // WebhookOrigin carries callback credentials so the agent can report status back to the source system.
 type WebhookOrigin struct {
-	System string `json:"system"`              // "lazyadmin", "github", "manual"
-	TaskID int    `json:"task_id,omitempty"`    // External task ID in the origin system
-	CaseID *int   `json:"case_id,omitempty"`    // External case ID if applicable
-	URL    string `json:"url,omitempty"`        // Base URL for status callbacks
-	APIKey string `json:"api_key,omitempty"`    // API key for callbacks
+	System string `json:"system"`            // "lazyadmin", "github", "manual"
+	TaskID int    `json:"task_id,omitempty"` // External task ID in the origin system
+	CaseID *int   `json:"case_id,omitempty"` // External case ID if applicable
+	URL    string `json:"url,omitempty"`     // Base URL for status callbacks
+	APIKey string `json:"api_key,omitempty"` // API key for callbacks
 }
 
 // WebhookTrigger describes what initiated the webhook.
 type WebhookTrigger struct {
-	Type      string `json:"type"`       // "task_created", "regression"
-	Ref       string `json:"ref"`        // External reference ID
-	Hash      string `json:"hash"`       // Content hash for idempotency
+	Type      string `json:"type"` // "task_created", "regression"
+	Ref       string `json:"ref"`  // External reference ID
+	Hash      string `json:"hash"` // Content hash for idempotency
 	Timestamp string `json:"timestamp"`
 }
 
@@ -639,14 +639,14 @@ func (h *TaskHandler) handleTaskStatusUpdate(w http.ResponseWriter, r *http.Requ
 	}
 
 	var body struct {
-		Status         string            `json:"status"`
-		VerdictStatus  string            `json:"verdict_status,omitempty"`
-		VerdictSummary string            `json:"verdict_summary,omitempty"`
-		DiffContent    string            `json:"diff_content,omitempty"`
-		FilesChanged   []task.FileChange `json:"files_changed,omitempty"`
-		RoundsCompleted int             `json:"rounds_completed,omitempty"`
-		SessionID      string            `json:"session_id,omitempty"`
-		BranchName     string            `json:"branch_name,omitempty"`
+		Status          string            `json:"status"`
+		VerdictStatus   string            `json:"verdict_status,omitempty"`
+		VerdictSummary  string            `json:"verdict_summary,omitempty"`
+		DiffContent     string            `json:"diff_content,omitempty"`
+		FilesChanged    []task.FileChange `json:"files_changed,omitempty"`
+		RoundsCompleted int               `json:"rounds_completed,omitempty"`
+		SessionID       string            `json:"session_id,omitempty"`
+		BranchName      string            `json:"branch_name,omitempty"`
 	}
 
 	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {

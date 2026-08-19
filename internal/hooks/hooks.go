@@ -43,8 +43,8 @@ func PermissionScriptName() string {
 
 // Manager handles Claude Code hooks installation and management.
 type Manager struct {
-	homeDir       string
-	cdevPort      int
+	homeDir        string
+	cdevPort       int
 	claudeSettings string
 }
 
@@ -341,7 +341,7 @@ func (m *Manager) addHooksToSettings() error {
 			"matcher":  "*",
 			CdevMarker: true,
 			"hooks": []map[string]interface{}{{
-				"type":    "command",
+				"type": "command",
 				// Use blocking permission script - enables mobile approval
 				"command": permCmd,
 			}},

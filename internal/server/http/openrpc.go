@@ -4,8 +4,8 @@ package http
 import (
 	_ "embed"
 	"fmt"
-	"net/http"
 	"net"
+	"net/http"
 	"strconv"
 	"strings"
 

@@ -17,20 +17,20 @@ import (
 
 // Scanner errors
 var (
-	ErrPathTraversal     = errors.New("path traversal detected")
+	ErrPathTraversal      = errors.New("path traversal detected")
 	ErrSymlinkOutsideRepo = errors.New("symlink points outside repository")
-	ErrTooManyFiles      = errors.New("too many files to scan")
-	ErrIndexTooLarge     = errors.New("total index size exceeds limit")
-	ErrScanTimeout       = errors.New("scan timeout exceeded")
-	ErrInvalidPath       = errors.New("invalid path")
+	ErrTooManyFiles       = errors.New("too many files to scan")
+	ErrIndexTooLarge      = errors.New("total index size exceeds limit")
+	ErrScanTimeout        = errors.New("scan timeout exceeded")
+	ErrInvalidPath        = errors.New("invalid path")
 )
 
 // Scanner handles file system scanning with security validations.
 type Scanner struct {
-	repoPath     string
-	repoPathAbs  string
-	skipDirs     map[string]bool
-	binaryExts   map[string]bool
+	repoPath          string
+	repoPathAbs       string
+	skipDirs          map[string]bool
+	binaryExts        map[string]bool
 	sensitivePatterns []string
 }
 
@@ -347,7 +347,6 @@ func (s *Scanner) hashAndCountLines(path string) (hash string, lines int, err er
 
 	return hex.EncodeToString(h.Sum(nil)), lineCount, nil
 }
-
 
 // IsGitRepo checks if the repository path is a git repository.
 func (s *Scanner) IsGitRepo() bool {

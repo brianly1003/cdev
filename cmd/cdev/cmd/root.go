@@ -70,4 +70,3 @@ var versionCmd = &cobra.Command{
 		fmt.Printf("  Git commit: %s\n", gitCommit)
 	},
 }
-

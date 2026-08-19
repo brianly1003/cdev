@@ -7,10 +7,10 @@ import (
 
 // ChannelSubscriber is a subscriber that sends events to a channel.
 type ChannelSubscriber struct {
-	id      string
-	send    chan events.Event
-	done    chan struct{}
-	closed  bool
+	id     string
+	send   chan events.Event
+	done   chan struct{}
+	closed bool
 }
 
 // NewChannelSubscriber creates a new channel-based subscriber.

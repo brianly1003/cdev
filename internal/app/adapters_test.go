@@ -407,4 +407,3 @@ func TestClaudeSessionAdapter_GetSessionMessages_Integration(t *testing.T) {
 		}
 	}
 }
-

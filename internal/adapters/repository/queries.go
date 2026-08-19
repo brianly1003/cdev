@@ -559,7 +559,10 @@ func (idx *SQLiteIndexer) GetStats(ctx context.Context) (*RepositoryStats, error
 }
 
 // scanFileRows scans rows into FileInfo slice.
-func (idx *SQLiteIndexer) scanFileRows(rows interface{ Next() bool; Scan(...interface{}) error }) []FileInfo {
+func (idx *SQLiteIndexer) scanFileRows(rows interface {
+	Next() bool
+	Scan(...interface{}) error
+}) []FileInfo {
 	var results []FileInfo
 	for rows.Next() {
 		var f FileInfo

@@ -132,15 +132,15 @@ type PaginationInfo struct {
 
 // RepositoryStats contains aggregate statistics about the repository.
 type RepositoryStats struct {
-	TotalFiles        int            `json:"total_files"`
-	TotalDirectories  int            `json:"total_directories"`
-	TotalSizeBytes    int64          `json:"total_size_bytes"`
-	FilesByExtension  map[string]int `json:"files_by_extension"`
-	LargestFiles      []FileInfo     `json:"largest_files"`
-	GitTrackedFiles   int            `json:"git_tracked_files"`
-	GitIgnoredFiles   int            `json:"git_ignored_files"`
-	BinaryFiles       int            `json:"binary_files"`
-	SensitiveFiles    int            `json:"sensitive_files"`
+	TotalFiles       int            `json:"total_files"`
+	TotalDirectories int            `json:"total_directories"`
+	TotalSizeBytes   int64          `json:"total_size_bytes"`
+	FilesByExtension map[string]int `json:"files_by_extension"`
+	LargestFiles     []FileInfo     `json:"largest_files"`
+	GitTrackedFiles  int            `json:"git_tracked_files"`
+	GitIgnoredFiles  int            `json:"git_ignored_files"`
+	BinaryFiles      int            `json:"binary_files"`
+	SensitiveFiles   int            `json:"sensitive_files"`
 }
 
 // Indexer defines the interface for repository indexing operations.

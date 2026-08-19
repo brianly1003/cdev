@@ -14,10 +14,10 @@ import (
 // Injector sends input to a terminal for LIVE sessions.
 // Supports multiple platforms with different injection methods.
 type Injector struct {
-	platform     Platform
-	lastInject   time.Time
-	minInterval  time.Duration // Minimum time between injections (rate limiting)
-	mu           sync.Mutex
+	platform    Platform
+	lastInject  time.Time
+	minInterval time.Duration // Minimum time between injections (rate limiting)
+	mu          sync.Mutex
 }
 
 // Platform defines the interface for platform-specific injection.
