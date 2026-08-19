@@ -167,7 +167,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Location:** project-wide
 - **Touches:** `internal/**`, `cmd/**`, `app.go`, `main.go`
 - **Verified:** 2026-08-19
-- **Symptom:** only 181 of 416 `fmt.Errorf` calls use `%w` (43.5%); the rest flatten the chain and break `errors.Is`/`errors.As`. Separately, 13 error strings start with a capital letter, against Go convention. A vocabulary already exists (43 sentinel `Err*` vars, 5 custom error types) — the gap is wrapping discipline.
+- **Symptom:** only 181 of 411 `fmt.Errorf` calls use `%w` (44.0%); the rest flatten the chain and break `errors.Is`/`errors.As`. Separately, 13 error strings start with a capital letter, against Go convention. A vocabulary already exists (43 sentinel `Err*` vars, 5 custom error types) — the gap is wrapping discipline.
 - **Fix:** standardize on `%w`; lowercase error strings with no trailing punctuation. Enforce via the `errorlint` linter added in Phase 3 Task 19.
 - **Blocks:** none
 

@@ -87,15 +87,19 @@ src | xargs grep -c 'context.Background()' | awk -F: '{s+=$2} END {print s}'   #
 
 ## 7. Interfaces and untyped data
 
-*Evidence (re-measured 2026-08-19, corrects the original brief's stale "95" by nearly 6x):
-572 real `interface{}` usages plus a handful of `any` usages — 582 combined — almost entirely
+*Evidence (re-measured 2026-08-19, corrects the original brief's conflated "95"): counting
+non-test, non-generated sources under `internal/`, `cmd/`, `app.go`, and `main.go` — **95
+lines** contain `interface{}` or bare `any` (a line-count, not an occurrence-count), while the
+raw occurrence totals are **807 of `interface{}`** and **70 of bare `any`**, almost entirely
 `map[string]interface{}` in OpenRPC/JSON-RPC schema construction. `session_manager.go` alone
-accounts for 229 of them. `internal/server/http/server.go` mixes both spellings
+accounts for a large share of them. `internal/server/http/server.go` mixes both spellings
 (`interface{}` and `any`) in the same file.*
 
 ```bash
-for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\binterface\{\}'; done | wc -l   # 572
-for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\bany\b'; done | wc -l           # 13 raw match, ~10 real (rest are "any" inside string literals/backtick help text, not the type)
+for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\binterface\{\}'; done | wc -l    # 807 occurrences
+for f in $(src); do sed -E 's#//.*$##' "$f" | grep -oE '\bany\b'; done | wc -l            # 70 occurrences (bare `any`, the type)
+for f in $(src); do sed -E 's#//.*$##' "$f" | grep -cE '\binterface\{\}|\bany\b'; done \
+  | paste -sd+ | bc                                                                       # 95 lines (sum of per-file matching-line counts)
 ```
 
 - **Smell:** a large interface declared next to its single implementation; `map[string]any`

@@ -51,10 +51,10 @@ still open.
 | Largest file | 3,648 LOC | 18× the stated rule |
 | `context.Background()` in non-test code | 33 | Cancellation does not propagate |
 | `time.Sleep()` in production paths | 15 | Review flagged one; there are 15 |
-| `fmt.Errorf` using `%w` | 181 / 416 (43.5%) | Breaks `errors.Is`/`As` |
+| `fmt.Errorf` using `%w` | 181 / 411 (44.0%) | Breaks `errors.Is`/`As` |
 | Capitalized error strings | 13 | Violates Go convention |
 | Sentinel `Err*` vars / custom error types | 43 / 5 | Vocabulary exists; wrapping is the gap |
-| `interface{}` / `any` occurrences | 95 | |
+| Lines with `interface{}`/`any` | 95 (807 `interface{}` + 70 `any` occurrences) | |
 | gofmt-unclean files | 29 | Project's own pre-commit rule not enforced |
 | `golangci-lint` | **v1.64.8 installed** (`~/go/bin`); `make lint` exits 0 clean | Gate works today; `which` misses it, only the Makefile's GOPATH fallback finds it |
 | Coverage threshold (`.testcoverage.yml`) | 5% | Effectively no gate |
@@ -282,7 +282,7 @@ Sourced from Effective Go, Go Code Review Comments, and the Google and Uber Go s
    `errgroup.WithContext` + `SetLimit`, or a semaphore. Every goroutine has a named owner and
    a stop condition. *(79 launches, 0 `errgroup`.)*
 3. **Errors.** Always wrap with `%w`. Lowercase, no trailing punctuation. Sentinels for
-   expected conditions; typed errors when structured data is needed. *(43.5% `%w`; 13
+   expected conditions; typed errors when structured data is needed. *(44.0% `%w`; 13
    capitalized.)*
 4. **Context.** `ctx context.Context` as the first parameter; `context.Background()` only in
    `main` and tests. *(33 in non-test code.)*
