@@ -51,6 +51,10 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-018 | — | not-an-issue | git | Lockless isRepo/repoRoot reads in tracker.go |
 | CDEV-019 | — | not-an-issue | claude | PTY goroutine writing to a closed ptmx |
 | CDEV-020 | HIGH | fixed | session | ABBA deadlock in session manager |
+| CDEV-021 | — | not-an-issue | security | Request body permission bypass (refuted) |
+| CDEV-022 | MED | open | security | lazyadmin origin bypasses SSRF loopback block |
+| CDEV-023 | MED | open | security | SSRF checks are prefix-based and ignore redirects |
+| CDEV-024 | MED | open | security | Tunnel traffic may reach the /api/hooks/ auth exemption |
 
 ## Issues
 
@@ -246,6 +250,50 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Verified:** 2026-08-19
 - **Symptom:** initially suspected a panic or race from the initial-prompt goroutine writing to a closed `ptmx`.
 - **Fix:** none needed for the race. `*os.File` is concurrency-safe via internal poll.FD locking; a write after close returns `ErrClosed` rather than panicking. The real concerns in this code are the arbitrary 4s sleep (tracked as [CDEV-016]) and silent prompt loss if Claude exits early — robustness, not a crash.
+- **Blocks:** none
+
+## CDEV-021 — Request body permission bypass (refuted)
+- **Severity:** —
+- **Status:** not-an-issue
+- **Location:** `internal/server/http/hooks.go:265-277`
+- **Touches:** `internal/server/http/**`, `internal/permission/**`
+- **Verified:** 2026-08-19
+- **Symptom:** reported (by an automated commit review, and initially accepted here) as a HIGH auth bypass: `handlePermissionRequest` reads `payload.PermissionMode` from the request body and returns `{"decision":"allow","scope":"session"}` without consulting the permission manager.
+- **Fix:** none needed. Two independent reasons, both verified in source. (1) **The forged decision goes nowhere.** The bypass branch returns to the caller's own HTTP connection; it never routes into a separate, already-running Claude Code `PreToolUse` invocation — contrast the real relay path at `hooks.go:317-333` with the bypass at `hooks.go:265-277`. Forging the call grants the forger nothing. (2) **The route is authenticated.** `/api/hooks/` passes through `authMiddleware` (`internal/server/http/server.go:611-635`), exempt only when `isLocalRequest(r, s.trustedProxies)` is true (`server.go:625`); default bind is `127.0.0.1` (`config.go:259`), and spoofed `X-Forwarded-For` is ignored unless `RemoteAddr` is an explicitly trusted proxy, which defaults to empty (`internal/security/network.go:64-92`). In the legitimate flow `permission_mode` mirrors Claude Code's own hook state, relayed verbatim by the generated `permission.sh` (`internal/hooks/hooks.go:207-260`, `docs/design/permission-hook-bridge.md`) — it is not a value cdev computes or trusts from a stranger.
+- **Note:** taking a security-relevant flag from a request body remains fragile as defence-in-depth; if the relay path is ever refactored so hook responses are matched to pending requests by ID, re-examine this. The reachability question it raised is tracked separately as [CDEV-024].
+- **Blocks:** none
+
+## CDEV-022 — lazyadmin origin bypasses SSRF loopback block
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/agent/plan_executor.go:325-330`
+- **Touches:** `internal/agent/**`
+- **Verified:** 2026-08-19
+- **Symptom:** `validateCallbackURLForOrigin` blocks loopback hosts, then re-allows them when `strings.EqualFold(originSystem, "lazyadmin")`. If `t.Origin.System` arrives from the webhook payload it is attacker-controllable, making the loopback block opt-out by a caller-supplied string.
+- **Fix:** gate the exception on server-side configuration (the same env flag `allowLocalCallbacksEnabled` uses) rather than on a value from the payload.
+- **Related:** [CDEV-023]
+- **Blocks:** none
+
+## CDEV-023 — SSRF checks are prefix-based and ignore redirects
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/agent/plan_executor.go:303-348` (validation), `:278` (client)
+- **Touches:** `internal/agent/**`
+- **Verified:** 2026-08-19
+- **Symptom:** three gaps. (1) Private ranges are matched with `strings.HasPrefix` on `"10."`, `"192.168."`, `"172."`, so IPv6 ULA (`fd00::/8`), link-local beyond the single hardcoded metadata IP, and alternate encodings (`2130706433`, `0x7f000001`, `010.0.0.1`) all pass. (2) A hostname resolving to a private address passes, since only the literal string is checked. (3) Validation runs pre-request only, and `&http.Client{Timeout: ...}` follows redirects by default — a public URL can `302` to `169.254.169.254`.
+- **Fix:** resolve the host and check the resulting `net.IP` with `IsPrivate()`, `IsLoopback()`, `IsLinkLocalUnicast()`, and `IsUnspecified()` instead of string prefixes; set `CheckRedirect` to re-validate every hop or refuse redirects outright.
+- **Related:** [CDEV-022]
+- **Blocks:** none
+
+## CDEV-024 — Tunnel traffic may reach the /api/hooks/ auth exemption
+- **Severity:** MED
+- **Status:** open
+- **Location:** `internal/server/http/server.go:625` (`isLocalRequest && /api/hooks/` exemption); `configs/config.yaml` (tunnel/port-forward pattern)
+- **Touches:** `internal/server/http/**`, `internal/security/**`, `configs/**`
+- **Verified:** 2026-08-19 (partially — see below)
+- **Symptom:** `/api/hooks/` skips authentication whenever `isLocalRequest()` is true. That is sound for a genuine loopback caller. Undetermined: this repo's own configs describe a devtunnel / port-forward deployment, and a port-forwarding client typically connects to the local listener from `127.0.0.1` — so remote traffic arriving through the tunnel may present to the Go process as loopback and inherit the exemption. If so, the exemption is remotely reachable, which is not what it was written to mean.
+- **Fix:** determine the actual `RemoteAddr` the tunnel client presents. If it is loopback, the exemption needs a stronger signal than source address — a shared secret issued to the hook script at spawn time is the natural fix, and would also retire the defence-in-depth concern noted on [CDEV-021].
+- **Related:** [CDEV-021]
 - **Blocks:** none
 
 ## Closed
