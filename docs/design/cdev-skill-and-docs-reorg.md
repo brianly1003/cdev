@@ -38,8 +38,10 @@ un-ignored `.claude/skills/cdev/`.
 
 ## Measured baseline (2026-08-19, against HEAD `8a8a4d1`)
 
-146 non-test, non-generated Go source files. Every June review finding was re-verified as
-still open.
+146 non-test, non-generated Go source files at this baseline commit (now 147 as of
+2026-08-19 — `internal/adapters/claude/stream_scanner.go` was added afterward by the
+CDEV-003 fix; see `references/go-standards.md` rule 9 for the current count and method).
+Every June review finding was re-verified as still open.
 
 | Metric | Value | Relevance |
 |---|---:|---|
@@ -54,12 +56,12 @@ still open.
 | `fmt.Errorf` using `%w` | 181 / 411 (44.0%) | **Not a defect** — the other 230 are leaf errors with nothing to wrap; every call with an error to wrap already uses `%w` (181/181) |
 | Capitalized error strings | 13 | Violates Go convention |
 | `errorlint`-verified comparison/assertion sites | 35 | 25 `err ==`/`!=`, 10 type assertions — should use `errors.Is`/`errors.As` |
-| Sentinel `Err*` vars / custom error types | 43 / 5 | Vocabulary exists; comparison/assertion discipline is the gap, not wrapping |
-| Lines with `interface{}`/`any` | 95 (807 `interface{}` + 70 `any` occurrences) | |
+| Sentinel `Err*` vars / custom error types | 47 / 5 | Vocabulary exists; comparison/assertion discipline is the gap, not wrapping |
+| Lines with `interface{}`/`any` | 796 (comment-stripped; 804 `interface{}` + 13 `any` occurrences, same method — see `references/go-standards.md` rule 7) | |
 | gofmt-unclean files | 29 | Project's own pre-commit rule not enforced |
 | `golangci-lint` | **v1.64.8 installed** (`~/go/bin`); `make lint` exits 0 clean | Gate works today; `which` misses it, only the Makefile's GOPATH fallback finds it |
 | Coverage threshold (`.testcoverage.yml`) | 5% | Effectively no gate |
-| Files with tests | 73 / 146 (50%) | |
+| Files with tests | 67 / 147 (46%) — 80 untested (54%, over half); 82 untested under strict same-basename pairing before the 2-file platform-suffix allowance — see `references/go-standards.md` rule 9 | |
 
 **Architecture verdict (unchanged from June):** the hexagonal core is genuinely clean.
 `internal/domain` imports zero infrastructure; ports are properly defined; the event hub
@@ -101,9 +103,14 @@ requires explicit sign-off, because these documents are the iOS app's integratio
   survives a clone.
 - `wails.json` is orphaned at repo root (frontend gone). Confirm before removing.
 - Two planning docs still reference `frontend/`.
-- Two dead links in files being kept: `docs/README.md` → `./guides/CLAUDE-CLI.md`, and `docs/api/PROTOCOL.md` → `./ARCHITECTURE.md` (file lives in `docs/architecture/`). A further 54 dead links exist inside the vendored docs and are removed by their deletion.
+- Two dead links in files being kept: `docs/README.md` → `./guides/CLAUDE-CLI.md`, and `docs/api/PROTOCOL.md` → `./ARCHITECTURE.md` (file lives in `docs/architecture/`). A further 41 dead links exist inside the vendored docs and are removed by their deletion
+(re-measured by running `scripts/check-docs-links.sh` against the pre-deletion tree, commit
+`0ffb782~1`: 56 dead links total, 41 confined to `docs/guides/gemini-cli/**`,
+`docs/guides/codex/COMMAND-LINE-OPTIONS.md`, and `docs/guides/claude-code/CLAUDE-CLI.md`).
 - `docs/.cdev/` is an empty stray directory — remove.
 - `docs/samples/` contains a tracked file despite being gitignored — resolve intent.
+  **Resolved:** the file now lives at `docs/api/samples/openrpc-discover.json`;
+  `docs/samples/` itself is fully untracked (`git ls-files docs/samples/` returns nothing).
 
 **Preserve.** `docs/README.md` is a genuinely maintained index (last updated Mar 2026).
 Regenerate its links; do not replace the document.
@@ -293,11 +300,11 @@ Sourced from Effective Go, Go Code Review Comments, and the Google and Uber Go s
 6. **Naming.** Short receivers; no stutter (`session.Manager`, not `session.SessionManager`);
    no `util`/`common`/`helper` packages; `MixedCaps` not underscores.
 7. **Interfaces.** Defined by the consumer, kept small. `any` requires a comment justifying
-   it. *(95 occurrences.)*
+   it. *(796 lines, comment-stripped method — see `references/go-standards.md` rule 7.)*
 8. **Determinism.** No `time.Sleep` for synchronization — use channels, `sync.Cond`, or
    polling with a timeout. *(15 in production paths.)*
 9. **Testing.** Table-driven; `-race` in CI; concurrent paths get a stress test.
-   *(50% of files untested.)*
+   *(80/147 files untested, 54% — over half.)*
 
 Each rule carries a **smell → prevention** pair so the reference is usable as a review
 checklist, not just prose.
@@ -335,7 +342,7 @@ golangci-lint 2.x. v2 rejects this repo's v1-schema config and its enabled `gosi
 broken lint gate. The installed version is also unpinned and undocumented.
 
 Expected consequence: enabling these linters will surface a large number of pre-existing
-failures across 146 files. This is accepted and in scope. The failures are triaged into the
+failures across the codebase. This is accepted and in scope. The failures are triaged into the
 register as classes rather than fixed in one sweep; the gate is enabled only once the
 codebase passes or the remaining failures are explicitly excluded with recorded reasons.
 
@@ -372,8 +379,9 @@ seeds the register that Phase 3's Gate 0 reads.
    determine true overlap before any merge; needs sign-off.
 2. **`wails.json`** — orphaned now that `frontend/` is deleted, but confirm no build path
    still consumes it before removing.
-3. **`docs/samples/`** — gitignored yet contains a tracked file. Intent unclear: track it
-   properly, or untrack it?
+3. ~~**`docs/samples/`**~~ — resolved on this branch: `git ls-files docs/samples/` returns
+   nothing (fully untracked, as the gitignore intends), and the one file previously in
+   question now lives at `docs/api/samples/openrpc-discover.json`, outside the ignored path.
 4. **Gemini support status** — RPC methods and spawner reference Gemini, but
    `internal/adapters/` has no Gemini adapter. Half-built. Affects whether Gemini docs are
    stale or aspirational; the vendored *upstream* CLI docs are being deleted regardless.

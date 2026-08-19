@@ -6,7 +6,18 @@ dead=$(
   find docs -name '*.md' -print0 | while IFS= read -r -d '' src; do
     dir=$(dirname "$src")
 
-    # Remove fenced code blocks (``` and ~~~ fences may be indented)
+    # Remove fenced code blocks (``` and ~~~ fences may be indented).
+    #
+    # KNOWN LIMITATION, ACTIVE TODAY (not hypothetical): this toggles on/off
+    # every ``` line, so a file with an odd number of ``` lines has its tail
+    # silently treated as "inside a fence" and stripped from checking.
+    # docs/api/UNIFIED-API-SPEC.md currently has an odd count (143 ``` lines),
+    # so its one relative link (../mobile/LIVE-SESSION-INTEGRATION.md) is
+    # stripped before this script ever looks at it. That link happens to
+    # resolve today, so `check-docs-links.sh` reports 0 dead links — but it
+    # is not actually gated; a future edit could break it silently. Fix the
+    # fence count in that file (or a real markdown parser here) before
+    # relying on this check for it.
     content=$(
       sed -E '
         /^[[:space:]]*```/,/^[[:space:]]*```/ {
