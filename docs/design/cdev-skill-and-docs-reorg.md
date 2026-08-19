@@ -51,9 +51,10 @@ still open.
 | Largest file | 3,648 LOC | 18× the stated rule |
 | `context.Background()` in non-test code | 33 | Cancellation does not propagate |
 | `time.Sleep()` in production paths | 15 | Review flagged one; there are 15 |
-| `fmt.Errorf` using `%w` | 181 / 411 (44.0%) | Breaks `errors.Is`/`As` |
+| `fmt.Errorf` using `%w` | 181 / 411 (44.0%) | **Not a defect** — the other 230 are leaf errors with nothing to wrap; every call with an error to wrap already uses `%w` (181/181) |
 | Capitalized error strings | 13 | Violates Go convention |
-| Sentinel `Err*` vars / custom error types | 43 / 5 | Vocabulary exists; wrapping is the gap |
+| `errorlint`-verified comparison/assertion sites | 35 | 25 `err ==`/`!=`, 10 type assertions — should use `errors.Is`/`errors.As` |
+| Sentinel `Err*` vars / custom error types | 43 / 5 | Vocabulary exists; comparison/assertion discipline is the gap, not wrapping |
 | Lines with `interface{}`/`any` | 95 (807 `interface{}` + 70 `any` occurrences) | |
 | gofmt-unclean files | 29 | Project's own pre-commit rule not enforced |
 | `golangci-lint` | **v1.64.8 installed** (`~/go/bin`); `make lint` exits 0 clean | Gate works today; `which` misses it, only the Makefile's GOPATH fallback finds it |
@@ -281,9 +282,11 @@ Sourced from Effective Go, Go Code Review Comments, and the Google and Uber Go s
 2. **Bounded concurrency.** No bare `go f()` in a request or event path. Use
    `errgroup.WithContext` + `SetLimit`, or a semaphore. Every goroutine has a named owner and
    a stop condition. *(79 launches, 0 `errgroup`.)*
-3. **Errors.** Always wrap with `%w`. Lowercase, no trailing punctuation. Sentinels for
-   expected conditions; typed errors when structured data is needed. *(44.0% `%w`; 13
-   capitalized.)*
+3. **Errors.** Always wrap with `%w` (already 100% compliant where an error is actually being
+   wrapped). Use `errors.Is`/`errors.As`, not `==`/`!=`/type-assertion, on an error. Lowercase,
+   no trailing punctuation. Sentinels for expected conditions; typed errors when structured
+   data is needed. *(13 capitalized strings; 35 `errorlint`-verified comparison/assertion
+   sites — see [CDEV-011].)*
 4. **Context.** `ctx context.Context` as the first parameter; `context.Background()` only in
    `main` and tests. *(33 in non-test code.)*
 5. **Size ratchet.** See below. *(34 files > 500 LOC.)*

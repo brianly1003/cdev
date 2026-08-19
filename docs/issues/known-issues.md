@@ -41,11 +41,11 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-008 | MED | open | watcher | Rename coalescing drops events |
 | CDEV-009 | MED | open | hub | Subscribers have no internal synchronization |
 | CDEV-010 | MED | open | architecture | HTTP and RPC re-implement git operations |
-| CDEV-011 | MED | open | project-wide | Inconsistent error wrapping and error-string style |
+| CDEV-011 | LOW | verified | project-wide | Capitalized error strings; errorlint-verified comparison/assertion sites |
 | CDEV-012 | MED | fixed | tooling | gofmt backlog; lint setup broken for new contributors |
 | CDEV-013 | MED | open | concurrency | CLASS: 170 of 440 lock acquisitions do not defer the unlock |
 | CDEV-014 | MED | open | concurrency | CLASS: 79 goroutine launches, zero bounded fan-out |
-| CDEV-015 | MED | open | project-wide | CLASS: 33 context.Background() calls in non-test code |
+| CDEV-015 | MED | verified | project-wide | CLASS: 33 context.Background() root calls; contextcheck flags 65 call-chain sites |
 | CDEV-016 | LOW | open | project-wide | CLASS: 15 time.Sleep calls used for synchronization |
 | CDEV-017 | MED | open | testing | CLASS: coverage gate set to 5%, half of files untested |
 | CDEV-018 | — | not-an-issue | git | Lockless isRepo/repoRoot reads in tracker.go |
@@ -57,6 +57,7 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-024 | MED | open | security | Tunnel traffic may reach the /api/hooks/ auth exemption |
 | CDEV-025 | HIGH | open | api-docs | UNIFIED-API-SPEC documents agent events that no code emits |
 | CDEV-026 | MED | open | api-docs | API docs claim unimplemented features are shipped; OpenRPC sample stale |
+| CDEV-027 | LOW | verified | project-wide | CLASS: gocritic — 31 findings, ifElseChain dominates (17/31) |
 
 ## Issues
 
@@ -161,14 +162,17 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** one shared application service over `ports.GitTracker`; both transports call it.
 - **Blocks:** none
 
-## CDEV-011 — Inconsistent error wrapping and error-string style
-- **Severity:** MED
-- **Status:** open
+## CDEV-011 — Capitalized error strings; errorlint-verified comparison/assertion sites
+- **Severity:** LOW
+- **Status:** verified
 - **Location:** project-wide
 - **Touches:** `internal/**`, `cmd/**`, `app.go`, `main.go`
-- **Verified:** 2026-08-19
-- **Symptom:** only 181 of 411 `fmt.Errorf` calls use `%w` (44.0%); the rest flatten the chain and break `errors.Is`/`errors.As`. Separately, 13 error strings start with a capital letter, against Go convention. A vocabulary already exists (43 sentinel `Err*` vars, 5 custom error types) — the gap is wrapping discipline.
-- **Fix:** standardize on `%w`; lowercase error strings with no trailing punctuation. Enforce via the `errorlint` linter added in Phase 3 Task 19.
+- **Verified:** 2026-08-19 (re-derived independently during Task 19; corrects a prior mischaracterization)
+- **Symptom:** two distinct, real findings, plus one corrected false claim from an earlier (2026-06) code review.
+  1. **Corrected claim:** the prior entry read "only 181 of 411 `fmt.Errorf` calls use `%w` (44.0%); the rest flatten the chain and break `errors.Is`/`errors.As`," implying ~230 sites of broken error-chain wrapping. Re-derivation shows this is false: every one of the 230 non-`%w` `fmt.Errorf` calls is a **leaf error with no error operand to wrap** (e.g. `fmt.Errorf("path is not a directory")`, `fmt.Errorf("pending request not found")`, `fmt.Errorf("task %s is already running", taskID)`) — none formats an `error`-typed value via `%v`/`%s`. Every call that *does* have an error to wrap already uses `%w`: **181/181, 100%**. The `errorlint` linter enabled in this task corroborates this independently — its wrapping check (`errorf`) fired **zero** times project-wide, because that check only trips on `%v`/`%s`-formatted error operands, which never occurs here.
+  2. **Real, verified:** `errorlint` flags **35 genuine sites** where wrapped errors can defeat comparison: 25 `err == /!= ` comparisons against sentinels (`io.EOF`, `sql.ErrNoRows`, `bufio.ErrBufferFull`, `context.DeadlineExceeded`) that should use `errors.Is`, and 10 type assertions (`err.(*exec.ExitError)`, `err.(viper.ConfigFileNotFoundError)`, etc.) that should use `errors.As`.
+  3. **Real, verified:** 13 error strings across 3 files start with a capital letter, against Go convention: `internal/adapters/live/injector.go` (2), `internal/adapters/live/terminal_reader_darwin.go` (2), `internal/rpc/client/workspace.go` (8, all `"RPC error: %s"`), plus 1 more in `injector.go`.
+- **Fix:** convert the 35 `errorlint` sites to `errors.Is`/`errors.As` opportunistically (TARGET, not a closure — enforced going forward via the `errorlint` linter added in Phase 3 Task 19, with the 20 files carrying today's findings temporarily excluded in `.golangci.yml`, each tagged `# CDEV-011`). Lowercase the 13 capitalized error strings with no trailing punctuation. The `%w` wrapping discipline itself needs no fix — it is already 100% correct where it applies.
 - **Blocks:** none
 
 ## CDEV-012 — gofmt backlog; lint setup broken for new contributors
@@ -204,14 +208,14 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Related:** [CDEV-001]
 - **Blocks:** none
 
-## CDEV-015 — CLASS: 33 context.Background() calls in non-test code
+## CDEV-015 — CLASS: 33 context.Background() root calls; contextcheck flags 65 call-chain sites
 - **Severity:** MED
-- **Status:** open
+- **Status:** verified
 - **Location:** project-wide
 - **Touches:** `internal/**`, `cmd/**`, `app.go`
-- **Verified:** 2026-08-19
-- **Symptom:** cancellation does not propagate through these call paths, so shutdown cannot interrupt work already in flight.
-- **Fix:** TARGET. `ctx context.Context` as the first parameter; `context.Background()` only in `main` and tests. Enforce with the `contextcheck` linter added in Phase 3 Task 19.
+- **Verified:** 2026-08-19 (re-verified against the `contextcheck` linter enabled in Phase 3 Task 19)
+- **Symptom:** two different, both-correct counts measuring the same defect from different angles. The original **33** is a raw `grep -c 'context.Background()'` count of the leaf call sites in non-test code. The `contextcheck` linter's **65** findings are call-chain sites: for every leaf `context.Background()`, it also flags every intermediate function on the call path that drops context propagation (e.g. `Function GetGitDiffWithMeta->getGitTracker->GetTracker->initializeTracker->NewTracker->detectRepo should pass the context parameter`), plus a handful of "non-inherited new context" findings (`app.go`'s Wails `d.ctx`, `internal/rpc/handler/methods/agent.go:224`) that are a related but distinct pattern from a bare `context.Background()` root. 65 is the actionable enforcement surface; 33 remains the correct count of root causes.
+- **Fix:** TARGET. `ctx context.Context` as the first parameter; `context.Background()` only in `main` and tests. Enforced going forward via the `contextcheck` linter added in Phase 3 Task 19, with the 15 files carrying today's 65 findings temporarily excluded in `.golangci.yml`, each tagged `# CDEV-015`.
 - **Blocks:** none
 
 ## CDEV-016 — CLASS: 15 time.Sleep calls used for synchronization
@@ -318,6 +322,16 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Symptom:** three separate accuracy defects. (1) `PROTOCOL.md` presents `agent/task/*` JSON-RPC methods and `GET /api/events/stream` as implemented — 19 mentions — with no backing code, contradicted by the document's own TODO section. (2) `ELEMENTS-API.md`'s checklist marks `GET /api/claude/sessions/elements` as not done, though it ships in both swagger and RPC as `session/elements`. (3) The captured `openrpc-discover.json` is itself stale: 11 methods it lists no longer exist and 23 current methods are missing, so it cannot be used as ground truth.
 - **Fix:** correct the two status claims; regenerate the OpenRPC capture via `make openrpc` against a running server, or mark the file explicitly as a dated snapshot rather than a reference.
 - **Related:** [CDEV-025]. Full analysis in plans/reports/researcher-260819-1611-api-doc-overlap.md.
+- **Blocks:** none
+
+## CDEV-027 — CLASS: gocritic — 31 findings, ifElseChain dominates (17/31)
+- **Severity:** LOW
+- **Status:** verified
+- **Location:** project-wide (14 files)
+- **Touches:** `cmd/cdev/cmd/config.go`, `internal/adapters/claude/manager.go`, `internal/adapters/claude/pty_parser.go`, `internal/adapters/git/tracker.go`, `internal/adapters/repository/queries.go`, `internal/adapters/sessioncache/elements.go`, `internal/adapters/sessioncache/streamer.go`, `internal/app/app.go`, `internal/pairing/qrcode.go`, `internal/rpc/handler/methods/agent.go`, `internal/rpc/handler/methods/lifecycle.go`, `internal/server/http/server.go`, `internal/server/http/tasks.go`, `internal/server/workspacehttp/server.go`, `internal/terminal/runner.go`
+- **Verified:** 2026-08-19 (`gocritic` linter enabled in Phase 3 Task 19)
+- **Symptom:** one dominant pattern plus a small tail, all hygiene rather than defects. `ifElseChain` (rewrite if/else-if chains to a `switch`) accounts for 17 of 31 findings (55%). The remainder: 7 `singleCaseSwitch` (a `switch` with one case should be an `if`), 3 `assignOp` (`x = x + y` instead of `x += y`), 2 `appendAssign` (`append` result not assigned to the same slice — worth a second look per-site since this *can* be a real bug if the original slice is read afterward, but both instances here are used immediately, not read stale), 2 `deprecatedComment` (`DEPRECATED:` instead of Go's `Deprecated:` convention, which means tooling like `go vet`/IDEs won't surface the deprecation).
+- **Fix:** TARGET, not a closure. New code should not introduce `ifElseChain`/`singleCaseSwitch` shapes; existing sites converted opportunistically when their file is touched. The 2 `deprecatedComment` sites are cheap, isolated one-line fixes worth doing on next touch of `internal/rpc/handler/methods/agent.go:67` and `internal/server/http/server.go:534`. Enforced going forward via the `gocritic` linter added in Phase 3 Task 19, with the 14 files carrying today's findings temporarily excluded in `.golangci.yml`, each tagged `# CDEV-027`.
 - **Blocks:** none
 
 ## Closed

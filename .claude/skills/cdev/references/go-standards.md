@@ -41,16 +41,27 @@ src | xargs grep -l errgroup | wc -l                                            
 
 ## 3. Error wrapping
 
-*Evidence (re-measured 2026-08-19; corrects the register's 416 total to 411): 181 of 411
-`fmt.Errorf` calls use `%w` (44%); 13 error strings are capitalized ([CDEV-011]).*
+*Evidence (re-measured 2026-08-19; corrects the register's 416 total to 411, and corrects an
+earlier 2026-06 review's framing of the residual as a wrapping defect): 181 of 411 `fmt.Errorf`
+calls use `%w`; the other 230 are leaf errors with no error operand to wrap (e.g.
+`fmt.Errorf("path is not a directory")`) — every call that has an error to wrap already uses
+`%w`, 181/181, 100%. The real, verified defects are 13 capitalized error strings and 35
+`errorlint`-flagged sites (25 `err ==`/`!=` comparisons, 10 type assertions on error) that
+should use `errors.Is`/`errors.As` ([CDEV-011]).*
 
 ```bash
 echo "errorf total: $(src | xargs grep -c 'fmt.Errorf' | awk -F: '{s+=$2} END {print s}')"   # 411
 echo "with %w:      $(src | xargs grep 'fmt.Errorf' | grep -c '%w')"                          # 181
+# of the 230 without %w, none format an error-typed operand (verified via errorlint's
+# wrapping check, which fires 0 times project-wide):
+golangci-lint run 2>&1 | grep -c 'non-wrapping format verb'                                   # 0
 ```
 
-- **Smell:** `fmt.Errorf("doing x: %v", err)`; `errors.New("Failed to ...")`.
-- **Prevention:** `%w` always when wrapping an error. Lowercase, no trailing punctuation.
+- **Smell:** `fmt.Errorf("doing x: %v", err)`; `errors.New("Failed to ...")`; `err == io.EOF`
+  or `err.(*T)` on an error that may be wrapped upstream.
+- **Prevention:** `%w` always when wrapping an error (already 100% compliant where it
+  applies — don't "fix" a leaf error by inventing something to wrap). `errors.Is`/`errors.As`
+  instead of `==`/`!=`/type-assertion on an error. Lowercase, no trailing punctuation.
   Sentinel `Err*` vars for expected conditions (47 sentinel `Err*` declarations exist, 35 of
   them `= errors.New`); a typed error when callers need structured data.
 
@@ -75,6 +86,11 @@ src | xargs grep -c 'context.Background()' | awk -F: '{s+=$2} END {print s}'   #
 - **New files:** 200 LOC target, 400 hard ceiling.
 - **Existing files over 400 LOC:** may not grow.
 - Enforced by `scripts/check-file-size-ratchet.sh` (added Task 17).
+- **Known interaction (Task 18):** the ratchet script compares the working tree against
+  `HEAD`, so running `make fmt` on an already-over-ceiling file that gofmt happens to grow
+  (e.g. by expanding an aligned comment block) will transiently fail the ratchet until that
+  formatting change is committed. This is correct behavior, not a bug — commit the `fmt`
+  output and the check passes again.
 
 ## 6. Naming
 
