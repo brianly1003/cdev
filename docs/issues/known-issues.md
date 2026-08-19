@@ -48,6 +48,9 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 | CDEV-015 | MED | open | project-wide | CLASS: 33 context.Background() calls in non-test code |
 | CDEV-016 | LOW | open | project-wide | CLASS: 15 time.Sleep calls used for synchronization |
 | CDEV-017 | MED | open | testing | CLASS: coverage gate set to 5%, half of files untested |
+| CDEV-018 | — | not-an-issue | git | Lockless isRepo/repoRoot reads in tracker.go |
+| CDEV-019 | — | not-an-issue | claude | PTY goroutine writing to a closed ptmx |
+| CDEV-020 | HIGH | fixed | session | ABBA deadlock in session manager |
 
 ## Issues
 
@@ -225,4 +228,35 @@ closure: new code complies, existing code is reduced opportunistically, the coun
 - **Fix:** TARGET. Raise the threshold in steps as coverage rises; add concurrent stress tests for the three paths above. The target value is undecided — see spec unresolved question 5.
 - **Blocks:** none
 
+## CDEV-018 — Lockless isRepo/repoRoot reads in tracker.go
+- **Severity:** —
+- **Status:** not-an-issue
+- **Location:** `internal/adapters/git/tracker.go:43`
+- **Touches:** `internal/adapters/git/**`
+- **Verified:** 2026-08-19
+- **Symptom:** initially suspected HIGH data race on `t.isRepo` / `t.repoRoot` read without a mutex.
+- **Fix:** none needed. `detectRepo()` runs once in `NewTracker` (tracker.go:43) before any goroutine exists, so the fields are immutable after construction. Not an active race. LATENT: would become one if repo re-detection is ever added — if you add that, reopen this.
+- **Blocks:** none
+
+## CDEV-019 — PTY goroutine writing to a closed ptmx
+- **Severity:** —
+- **Status:** not-an-issue
+- **Location:** `internal/adapters/claude/manager.go:686,693`
+- **Touches:** `internal/adapters/claude/**`
+- **Verified:** 2026-08-19
+- **Symptom:** initially suspected a panic or race from the initial-prompt goroutine writing to a closed `ptmx`.
+- **Fix:** none needed for the race. `*os.File` is concurrency-safe via internal poll.FD locking; a write after close returns `ErrClosed` rather than panicking. The real concerns in this code are the arbitrary 4s sleep (tracked as [CDEV-016]) and silent prompt loss if Claude exits early — robustness, not a crash.
+- **Blocks:** none
+
 ## Closed
+
+## CDEV-020 — ABBA deadlock in session manager
+- **Severity:** HIGH
+- **Status:** fixed
+- **Location:** `internal/session/manager.go` (`WatchWorkspaceSession` vs `StopSession`)
+- **Touches:** `internal/session/**`
+- **Verified:** 2025-12 (fixed); retained for the lesson
+- **Symptom:** `session/stop` hung indefinitely when stopping a LIVE session. Inconsistent lock ordering — `WatchWorkspaceSession` took `streamerMu` then `m.mu`, while `StopSession` took `m.mu` then `streamerMu`. Concurrent execution deadlocked.
+- **Fix:** FIXED in Dec 2025 by making lock order consistent. Lock-ordering rules and thread-safe patterns extracted to `docs/development/go-concurrency.md`.
+- **Related:** [CDEV-013] is the class of manual-unlock sites that made this possible.
+- **Blocks:** none
