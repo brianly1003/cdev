@@ -58,3 +58,10 @@ trace.out
 
 # SDD scratch workspace
 .superpowers/
+
+# Track only the project-owned cdev skill (rest of .claude/ stays local)
+!.claude/
+.claude/*
+!.claude/skills/
+.claude/skills/*
+!.claude/skills/cdev/
